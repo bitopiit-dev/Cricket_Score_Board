@@ -77,6 +77,8 @@ export const useMatchStore = create<MatchStore>((set, get) => ({
     const { match } = get();
     if (!match || match.events.length === 0 || !mayScore()) return;
     const next = undoLastEvent(match, Date.now());
+    // Nothing undone (a finished match is locked): don't save the same copy again
+    if (next === match) return;
     set({ match: next, state: deriveMatchState(next), lastError: null });
     persist(next);
   },
