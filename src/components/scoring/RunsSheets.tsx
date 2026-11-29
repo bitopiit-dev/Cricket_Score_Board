@@ -35,11 +35,14 @@ export function ExtrasSheet({
   sixOut,
   onClose,
   onPick,
+  onWicket,
 }: {
   extra: ExtraType | null;
   sixOut: boolean;
   onClose: () => void;
   onPick: (runs: number, boundary: boolean) => void;
+  /** A batter was out on this no-ball / wide: opens the wicket sheet for it. */
+  onWicket?: () => void;
 }) {
   const { t } = useTranslation();
   const f = useFormat();
@@ -76,6 +79,15 @@ export function ExtrasSheet({
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
           ▣ = {t('scoring.boundary')}
         </p>
+      )}
+      {onWicket && (extra === 'noBall' || extra === 'wide') && (
+        <button
+          type="button"
+          className="mt-4 flex h-12 w-full items-center justify-center rounded-xl bg-red-50 font-semibold text-red-700 ring-1 ring-red-600/30 active:bg-red-100 dark:bg-red-950/40 dark:text-red-300 dark:active:bg-red-900/40"
+          onClick={onWicket}
+        >
+          {t(extra === 'noBall' ? 'scoring.outOnNoBall' : 'scoring.outOnWide')}
+        </button>
       )}
     </Sheet>
   );
