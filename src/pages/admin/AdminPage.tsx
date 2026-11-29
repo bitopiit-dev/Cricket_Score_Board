@@ -50,30 +50,29 @@ export default function AdminPage() {
 
   return (
     <Wrap>
-      <Card className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate font-semibold">{auth.email}</p>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {auth.role === 'super'
-              ? 'সুপার অ্যাডমিন: সব বদলাতে পারবেন'
-              : auth.role === 'scorer'
-                ? 'স্কোরার: আপনার তোলা স্কোর সবার ফোনে যাবে'
-                : 'এই ইমেইলের কোনো অনুমতি নেই। সুপার অ্যাডমিনকে যোগ করতে বলুন।'}
-          </p>
+      {/* Stays at the top while scrolling, so logout and the tabs are always in reach */}
+      <div className="sticky top-[env(safe-area-inset-top)] z-20 -mx-4 flex flex-col gap-2 bg-slate-100/95 px-4 py-2 backdrop-blur-sm dark:bg-slate-950/95">
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 truncate text-sm font-semibold">{auth.email}</p>
+          <button
+            type="button"
+            className={`${btn.secondary} shrink-0 px-3 py-1.5 text-sm`}
+            onClick={() => void signOut()}
+          >
+            লগআউট
+          </button>
         </div>
-        <button type="button" className={`${btn.secondary} py-2`} onClick={() => void signOut()}>
-          লগআউট
-        </button>
-      </Card>
-      {auth.role === 'super' && (
-        <>
+        {auth.role === 'super' && (
           <div ref={chipRow} className="edge-fade -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
             {TABS.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 aria-pressed={tab === id}
-                onClick={() => setTab(id)}
+                onClick={() => {
+                  setTab(id);
+                  window.scrollTo({ top: 0 });
+                }}
                 className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap ${
                   tab === id
                     ? 'bg-bpl-yellow text-night-950'
@@ -84,6 +83,17 @@ export default function AdminPage() {
               </button>
             ))}
           </div>
+        )}
+      </div>
+      <p className="-mt-2 text-sm text-slate-500 dark:text-slate-400">
+        {auth.role === 'super'
+          ? 'সুপার অ্যাডমিন: সব বদলাতে পারবেন'
+          : auth.role === 'scorer'
+            ? 'স্কোরার: আপনার তোলা স্কোর সবার ফোনে যাবে'
+            : 'এই ইমেইলের কোনো অনুমতি নেই। সুপার অ্যাডমিনকে যোগ করতে বলুন।'}
+      </p>
+      {auth.role === 'super' && (
+        <>
           {tab === 'fixtures' && <FixturesAdmin email={auth.email} />}
           {tab === 'teams' && <TeamsAdmin email={auth.email} />}
           {tab === 'matches' && <MatchesAdmin />}
