@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { matchRepository } from '../db/repository';
 import {
   addEvent,
+  changeToss,
   correctBatter,
   correctBowler,
   deriveMatchState,
@@ -11,7 +12,7 @@ import {
   undoLastEvent,
   type ValidationError,
 } from '../engine/scoring';
-import type { Match, MatchEventInput, MatchState } from '../engine/types';
+import type { Match, MatchEventInput, MatchState, Toss } from '../engine/types';
 import { canScore, mayScore, mayUnlock } from '../sync/auth';
 import { compareCopies, MATCH_CONFLICT, MATCHES_CHANGED } from '../sync/matchSync';
 import { newId } from '../utils/id';
@@ -30,6 +31,8 @@ interface MatchStore {
   correctBowler: (bowlerId: string) => boolean;
   /** Scorer: the wrong batter was entered; `fromId`'s innings goes to `toId`. */
   correctBatter: (fromId: string, toId: string) => boolean;
+  /** Scorer: the toss was entered wrongly. */
+  changeToss: (toss: Toss) => boolean;
   /** Scorer only: picks (or clears) the Man of the Match. */
   setManOfTheMatch: (playerId: string | null) => void;
   /** Scorer: finishes the match and locks its score. */
@@ -110,6 +113,20 @@ export const useMatchStore = create<MatchStore>((set, get) => ({
       set({ lastError: res.error });
       return false;
     }
+    set({ match: res.match, state: deriveMatchState(res.match), lastError: null });
+    persist(res.match);
+    return true;
+  },
+
+  changeToss(toss) {
+    const { match } = get();
+    if (!match || !mayScore()) return false;
+    const res = changeToss(match, toss, Date.now());
+    if ('error' in res) {
+      set({ lastError: res.error });
+      return false;
+    }
+    if (res.match === match) return true;
     set({ match: res.match, state: deriveMatchState(res.match), lastError: null });
     persist(res.match);
     return true;

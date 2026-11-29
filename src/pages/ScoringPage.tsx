@@ -13,6 +13,7 @@ import {
   RetireSheet,
 } from '../components/scoring/PlayerSheets';
 import { RunPad } from '../components/scoring/RunPad';
+import { TossSheet } from '../components/scoring/TossSheet';
 import { ExtrasSheet, OtherRunsSheet } from '../components/scoring/RunsSheets';
 import { ScorePanel } from '../components/scoring/ScorePanel';
 import { ReviewSheet } from '../components/scoring/ReviewSheet';
@@ -23,7 +24,7 @@ import {
 } from '../components/scoring/StatusCards';
 import { ThisOver } from '../components/scoring/ThisOver';
 import { WicketSheet, type Delivery } from '../components/scoring/WicketSheet';
-import { batterCorrection, bowlerCorrection } from '../engine/scoring';
+import { batterCorrection, bowlerCorrection, tossChange } from '../engine/scoring';
 import { KICK_PENALTY_RUNS } from '../engine/rules';
 import type { ExtraType } from '../engine/types';
 import { useFormat } from '../hooks/useFormat';
@@ -45,6 +46,7 @@ type Open =
   | 'retire'
   | 'changeBowler'
   | 'fixBatter'
+  | 'toss'
   | 'openers'
   | 'review'
   | ExtraType;
@@ -58,6 +60,7 @@ export default function ScoringPage() {
   const setManOfTheMatch = useMatchStore((s) => s.setManOfTheMatch);
   const correctBowlerNow = useMatchStore((s) => s.correctBowler);
   const correctBatterNow = useMatchStore((s) => s.correctBatter);
+  const changeTossNow = useMatchStore((s) => s.changeToss);
   const finishMatch = useMatchStore((s) => s.finish);
   const reopenMatch = useMatchStore((s) => s.reopen);
   const canUnlock = useCanUnlock();
@@ -142,10 +145,13 @@ export default function ScoringPage() {
   const canChangeBowler = !!correction || canReplaceBowler;
   /** A batter of this innings can be renamed to the player who really batted. */
   const batterFix = batterCorrection(match);
+  /** The toss can be fixed (the sides can swap only before a ball). */
+  const toss = tossChange(match);
   const moreEnabled: Record<MoreAction, boolean> = {
     swapStrike: (phase === 'inPlay' || phase === 'needBowler') && !inn?.loneBatter,
     retire: phase === 'inPlay' || phase === 'needBowler',
     changeBowler: canChangeBowler,
+    toss: !!toss,
     review: duringInnings && !!state.reviewsLeft?.some((n) => n > 0),
     penalty: duringInnings,
     endInnings: duringInnings,
@@ -167,6 +173,9 @@ export default function ScoringPage() {
         break;
       case 'changeBowler':
         setOpen('changeBowler');
+        break;
+      case 'toss':
+        setOpen('toss');
         break;
       case 'review':
         setOpen('review');
@@ -346,10 +355,12 @@ export default function ScoringPage() {
       {canScore && (
         <>
           {/* Required choices driven by the match phase */}
-          {phase === 'needOpeners' && (
+          {phase === 'needOpeners' && open !== 'toss' && (
             <OpenersSheet
+              key={`${match.toss.winner}-${match.toss.decision}`}
               match={match}
               innings={state.innings}
+              onChangeToss={toss && state.innings.length === 0 ? () => setOpen('toss') : undefined}
               onStart={(s, n, b) =>
                 send({ type: 'inningsStart', strikerId: s, nonStrikerId: n, bowlerId: b })
               }
@@ -441,6 +452,16 @@ export default function ScoringPage() {
                 if (correctBowlerNow(bowlerId)) close();
               }}
               onReplace={(bowlerId) => send({ type: 'newBowler', bowlerId })}
+            />
+          )}
+          {open === 'toss' && toss && (
+            <TossSheet
+              match={match}
+              canSwapSides={toss.canSwapSides}
+              onClose={close}
+              onConfirm={(next) => {
+                if (changeTossNow(next)) close();
+              }}
             />
           )}
           {inn && open === 'fixBatter' && batterFix && (

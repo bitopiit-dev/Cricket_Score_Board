@@ -282,6 +282,7 @@ export function OpenersSheet({
   onStart,
   onUndo,
   onClose,
+  onChangeToss,
 }: {
   match: Match;
   /** Innings played so far; the sheet opens the next one. */
@@ -289,6 +290,8 @@ export function OpenersSheet({
   onStart: (strikerId: string, nonStrikerId: string, bowlerId: string) => void;
   onUndo?: () => void;
   onClose?: () => void;
+  /** First innings: the toss was entered wrongly. */
+  onChangeToss?: () => void;
 }) {
   const { t } = useTranslation();
   const f = useFormat();
@@ -342,6 +345,15 @@ export function OpenersSheet({
       }
     >
       <p className="mb-2 font-semibold">{match.teams[batTeam].name}</p>
+      {onChangeToss && (
+        <button
+          type="button"
+          onClick={onChangeToss}
+          className="-mt-1 mb-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400"
+        >
+          ✎ {t('scoring.tossWrong')}
+        </button>
+      )}
       <FieldLabel>{t('scoring.striker')}</FieldLabel>
       {select(striker, setStriker, batters)}
       <FieldLabel>{t('scoring.nonStriker')}</FieldLabel>

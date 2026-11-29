@@ -3,7 +3,7 @@ import { KICK_PENALTY_RUNS } from '../../engine/rules';
 import { Sheet } from '../common/Sheet';
 
 export type MoreAction =
-  'swapStrike' | 'retire' | 'changeBowler' | 'review' | 'penalty' | 'endInnings';
+  'swapStrike' | 'retire' | 'changeBowler' | 'toss' | 'review' | 'penalty' | 'endInnings';
 
 export function MoreSheet({
   open,
@@ -21,6 +21,7 @@ export function MoreSheet({
     { action: 'swapStrike', label: t('scoring.swapStrike') },
     { action: 'retire', label: t('scoring.retire') },
     { action: 'changeBowler', label: t('scoring.changeBowler') },
+    { action: 'toss', label: t('scoring.tossTitle') },
     { action: 'review', label: t('scoring.review') },
     { action: 'penalty', label: t('scoring.penaltyKick', { n: KICK_PENALTY_RUNS }) },
     { action: 'endInnings', label: t('scoring.endInnings'), danger: true },
