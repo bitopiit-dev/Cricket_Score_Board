@@ -20,7 +20,7 @@ import {
   SuperOverBreakCard,
 } from '../components/scoring/StatusCards';
 import { ThisOver } from '../components/scoring/ThisOver';
-import { WicketSheet } from '../components/scoring/WicketSheet';
+import { WicketSheet, type Delivery } from '../components/scoring/WicketSheet';
 import { KICK_PENALTY_RUNS } from '../engine/rules';
 import type { ExtraType } from '../engine/types';
 import { useFormat } from '../hooks/useFormat';
@@ -48,6 +48,8 @@ export default function ScoringPage() {
   const reopenMatch = useMatchStore((s) => s.reopen);
   const canUnlock = useCanUnlock();
   const [open, setOpen] = useState<Open>(null);
+  /** The delivery the wicket sheet starts on (a no-ball or wide opens it already set). */
+  const [wicketOn, setWicketOn] = useState<Delivery>('legal');
   /** The ball just recorded, shown briefly so the scorer can see it went in right. */
   const [done, setDone] = useState<{ key: number; text: string } | null>(null);
   // Viewers follow the score; only scorers and super admins get the controls.
@@ -273,7 +275,10 @@ export default function ScoringPage() {
                   }
                   onExtra={(x) => setOpen(x)}
                   onOther={() => setOpen('other')}
-                  onWicket={() => setOpen('wicket')}
+                  onWicket={() => {
+                    setWicketOn('legal');
+                    setOpen('wicket');
+                  }}
                   onUndo={undoNow}
                 />
               </div>
@@ -361,6 +366,10 @@ export default function ScoringPage() {
                 }
                 sixOut={!!match.settings.sixOut}
                 onClose={close}
+                onWicket={() => {
+                  setWicketOn(open as ExtraType);
+                  setOpen('wicket');
+                }}
                 onPick={(runs, boundary) =>
                   send({
                     type: 'ball',
@@ -379,6 +388,7 @@ export default function ScoringPage() {
                 <WicketSheet
                   match={match}
                   inn={inn}
+                  initialDelivery={wicketOn}
                   onClose={close}
                   onConfirm={(w) => send({ type: 'ball', ...w })}
                 />

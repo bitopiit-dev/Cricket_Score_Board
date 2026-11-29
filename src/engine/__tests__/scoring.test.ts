@@ -256,6 +256,50 @@ describe('wickets', () => {
     expect(bowl(g, 'b1').wickets).toBe(1);
   });
 
+  describe('out on a no-ball', () => {
+    it('striker run out: runs completed go to the batter, no ball counted, bowler gets no wicket', () => {
+      const g = new Game(makeMatch()).start('a1', 'a2', 'b1');
+      g.ball(1, { extra: 'noBall', wicket: { kind: 'runOut', batterId: 'a1', fielderId: 'b11' } });
+      expect(g.inn.runs).toBe(2); // 1 no-ball + 1 run
+      expect(g.inn.extras.noBalls).toBe(1);
+      expect(g.inn.legalBalls).toBe(0);
+      expect(g.inn.wickets).toBe(1);
+      expect(bat(g, 'a1').runs).toBe(1);
+      expect(bat(g, 'a1').balls).toBe(1);
+      expect(bat(g, 'a1').dismissal?.kind).toBe('runOut');
+      expect(bowl(g, 'b1').wickets).toBe(0);
+      expect(bowl(g, 'b1').noBalls).toBe(1);
+    });
+
+    it('non-striker can be run out', () => {
+      const g = new Game(makeMatch()).start('a1', 'a2', 'b1');
+      g.ball(0, { extra: 'noBall', wicket: { kind: 'runOut', batterId: 'a2' } });
+      expect(bat(g, 'a2').dismissal?.kind).toBe('runOut');
+      expect(bat(g, 'a1').dismissal).toBeFalsy();
+      expect(g.state.phase).toBe('needBatter');
+    });
+
+    it('cannot be stumped (keeper breaking the wicket is a run out)', () => {
+      const g = new Game(makeMatch()).start('a1', 'a2', 'b1');
+      expect(
+        g.tryDo({
+          type: 'ball',
+          runs: 0,
+          extra: 'noBall',
+          wicket: { kind: 'stumped', batterId: 'a1' },
+        }),
+      ).toBe('dismissalNotAllowed');
+      g.ball(0, { extra: 'noBall', wicket: { kind: 'runOut', batterId: 'a1', fielderId: 'b11' } });
+      expect(bat(g, 'a1').dismissal?.kind).toBe('runOut');
+    });
+
+    it('the next ball is still a free hit', () => {
+      const g = new Game(makeMatch(11, { freeHit: true })).start('a1', 'a2', 'b1');
+      g.ball(0, { extra: 'noBall', wicket: { kind: 'runOut', batterId: 'a1' } }).batter('a3');
+      expect(g.inn.freeHitNext).toBe(true);
+    });
+  });
+
   it('non-striker cannot be bowled', () => {
     const g = new Game(makeMatch()).start('a1', 'a2', 'b1');
     expect(

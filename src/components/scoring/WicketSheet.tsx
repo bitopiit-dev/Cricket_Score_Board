@@ -8,7 +8,7 @@ import { btn, inputClass } from '../common/controls';
 import { FieldLabel, OptionGrid } from '../common/OptionGrid';
 import { Sheet } from '../common/Sheet';
 
-type Delivery = 'legal' | ExtraType;
+export type Delivery = 'legal' | ExtraType;
 const NEEDS_FIELDER: Wicket['kind'][] = ['caught', 'runOut', 'stumped'];
 
 export interface WicketInput {
@@ -23,15 +23,18 @@ export function WicketSheet({
   inn,
   onClose,
   onConfirm,
+  initialDelivery = 'legal',
 }: {
   match: Match;
   inn: InningsState;
   onClose: () => void;
   onConfirm: (input: WicketInput) => void;
+  /** The delivery to start on (a no-ball or wide opened from its own sheet). */
+  initialDelivery?: Delivery;
 }) {
   const { t } = useTranslation();
   const f = useFormat();
-  const [delivery, setDelivery] = useState<Delivery>('legal');
+  const [delivery, setDelivery] = useState<Delivery>(initialDelivery);
   const extra = delivery === 'legal' ? null : delivery;
   const allowed = allowedDismissals(extra, inn.freeHitNext, match.settings.sixOut);
   const [kindChoice, setKind] = useState<Wicket['kind']>(allowed[0]);
@@ -81,6 +84,12 @@ export function WicketSheet({
           label: d === 'legal' ? t('scoring.legal') : t(`scoring.${d}`),
         }))}
       />
+
+      {(delivery === 'noBall' || (inn.freeHitNext && delivery !== 'legal')) && (
+        <p className="mt-2 rounded-xl bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          {t('scoring.noBallStumpHint')}
+        </p>
+      )}
 
       <FieldLabel>{t('scoring.howOut')}</FieldLabel>
       <OptionGrid
