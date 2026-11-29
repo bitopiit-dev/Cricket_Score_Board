@@ -6,6 +6,7 @@ import { CreasePanel } from '../components/scoring/CreasePanel';
 import { MoreSheet, type MoreAction } from '../components/scoring/MoreSheet';
 import {
   BowlerSheet,
+  ChangeBowlerSheet,
   NewBatterSheet,
   OpenersSheet,
   RetireSheet,
@@ -21,6 +22,7 @@ import {
 } from '../components/scoring/StatusCards';
 import { ThisOver } from '../components/scoring/ThisOver';
 import { WicketSheet, type Delivery } from '../components/scoring/WicketSheet';
+import { bowlerCorrection } from '../engine/scoring';
 import { KICK_PENALTY_RUNS } from '../engine/rules';
 import type { ExtraType } from '../engine/types';
 import { useFormat } from '../hooks/useFormat';
@@ -44,6 +46,7 @@ export default function ScoringPage() {
   const { id } = useParams<{ id: string }>();
   const { match, state, notFound, lastError, load, dispatch, undo, clearError } = useMatchStore();
   const setManOfTheMatch = useMatchStore((s) => s.setManOfTheMatch);
+  const correctBowlerNow = useMatchStore((s) => s.correctBowler);
   const finishMatch = useMatchStore((s) => s.finish);
   const reopenMatch = useMatchStore((s) => s.reopen);
   const canUnlock = useCanUnlock();
@@ -118,10 +121,18 @@ export default function ScoringPage() {
   }
 
   const duringInnings = phase === 'inPlay' || phase === 'needBowler' || phase === 'needBatter';
+  /** The bowler of this over (or the one just finished) can be corrected. */
+  const correction = bowlerCorrection(match);
+  /** Mid-over with a ball bowled: someone else can take over for the rest. */
+  const canReplaceBowler =
+    phase === 'inPlay' &&
+    !!inn?.bowlerId &&
+    (inn.overs[inn.overs.length - 1]?.balls.length ?? 0) > 0;
+  const canChangeBowler = !!correction || canReplaceBowler;
   const moreEnabled: Record<MoreAction, boolean> = {
     swapStrike: (phase === 'inPlay' || phase === 'needBowler') && !inn?.loneBatter,
     retire: phase === 'inPlay' || phase === 'needBowler',
-    changeBowler: phase === 'inPlay',
+    changeBowler: canChangeBowler,
     review: duringInnings && !!state.reviewsLeft?.some((n) => n > 0),
     penalty: duringInnings,
     endInnings: duringInnings,
@@ -254,6 +265,9 @@ export default function ScoringPage() {
               onSwapStrike={
                 canScore && moreEnabled.swapStrike ? () => send({ type: 'swapStrike' }) : undefined
               }
+              onChangeBowler={
+                canScore && canChangeBowler ? () => setOpen('changeBowler') : undefined
+              }
             />
             <ThisOver inn={inn} />
             {canScore && (
@@ -346,14 +360,19 @@ export default function ScoringPage() {
               onPick={(batterId) => send({ type: 'newBatter', batterId })}
             />
           )}
-          {phase === 'needBowler' && inn && open !== 'more' && open !== 'retire' && (
-            <BowlerSheet
-              match={match}
-              inn={inn}
-              onUndo={undoNow}
-              onPick={(bowlerId) => send({ type: 'newBowler', bowlerId })}
-            />
-          )}
+          {phase === 'needBowler' &&
+            inn &&
+            open !== 'more' &&
+            open !== 'retire' &&
+            open !== 'changeBowler' && (
+              <BowlerSheet
+                match={match}
+                inn={inn}
+                onFixLastOver={correction ? () => setOpen('changeBowler') : undefined}
+                onUndo={undoNow}
+                onPick={(bowlerId) => send({ type: 'newBowler', bowlerId })}
+              />
+            )}
 
           {/* Optional sheets */}
           {inn && phase === 'inPlay' && (
@@ -393,15 +412,20 @@ export default function ScoringPage() {
                   onConfirm={(w) => send({ type: 'ball', ...w })}
                 />
               )}
-              {open === 'changeBowler' && (
-                <BowlerSheet
-                  match={match}
-                  inn={inn}
-                  onClose={close}
-                  onPick={(bowlerId) => send({ type: 'newBowler', bowlerId })}
-                />
-              )}
             </>
+          )}
+          {inn && open === 'changeBowler' && canChangeBowler && (
+            <ChangeBowlerSheet
+              match={match}
+              inn={inn}
+              correction={correction}
+              canReplace={canReplaceBowler}
+              onClose={close}
+              onCorrect={(bowlerId) => {
+                if (correctBowlerNow(bowlerId)) close();
+              }}
+              onReplace={(bowlerId) => send({ type: 'newBowler', bowlerId })}
+            />
           )}
           {inn && open === 'retire' && (
             <RetireSheet

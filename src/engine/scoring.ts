@@ -10,17 +10,20 @@ import {
   isLegal,
   maxWickets,
   strikerOnly,
+  type BowlerBlockReason,
 } from './rules';
 import { computeResult } from './result';
 import type {
   BallEvent,
   BatterStats,
   BowlerStats,
+  InningsStartEvent,
   InningsState,
   Match,
   MatchEvent,
   MatchEventInput,
   MatchState,
+  NewBowlerEvent,
   Phase,
   ReviewRecord,
   RetireEvent,
@@ -564,4 +567,65 @@ export function reopenMatch(match: Match, at: number): Match {
   const next: Match = { ...match, updatedAt: at, rev: (match.rev ?? 0) + 1 };
   delete next.finishedAt;
   return next;
+}
+
+/* ---------------------------- Correcting a bowler --------------------------- */
+
+/** The event that brought on the bowler of the current (or just finished) over. */
+function lastBowlerEventIndex(match: Match): number {
+  for (let i = match.events.length - 1; i >= 0; i--) {
+    const t = match.events[i].type;
+    if (t === 'newBowler' || t === 'inningsStart') return i;
+  }
+  return -1;
+}
+
+/**
+ * Who the scorer may name instead of the bowler of the current over (or of
+ * the over just finished, while the next bowler is still to be chosen): the
+ * same rules as when that bowler came on. Null when there is nothing to correct.
+ */
+export function bowlerCorrection(
+  match: Match,
+): { bowlerId: string; options: { playerId: string; blocked: BowlerBlockReason | null }[] } | null {
+  if (isMatchLocked(match)) return null;
+  const state = deriveMatchState(match);
+  const inn = state.current;
+  if (!inn || (state.phase !== 'inPlay' && state.phase !== 'needBowler')) return null;
+  const i = lastBowlerEventIndex(match);
+  if (i < 0) return null;
+  const ev = match.events[i] as NewBowlerEvent | InningsStartEvent;
+  const prefix: Match = { ...match, events: match.events.slice(0, i) };
+  const before = deriveMatchState(prefix);
+  const team = match.teams[inn.bowlingTeam];
+  const options =
+    ev.type === 'newBowler' && before.current
+      ? bowlerEligibility(before.current, team, match.settings).filter(
+          // Mid-over: the bowler being replaced can't take over from themselves
+          (o) => o.playerId !== before.current!.bowlerId,
+        )
+      : team.players.map((p) => ({ playerId: p.id, blocked: null }));
+  return { bowlerId: ev.bowlerId, options: options.filter((o) => o.playerId !== ev.bowlerId) };
+}
+
+/**
+ * The wrong bowler was chosen: every ball since they came on goes to
+ * `bowlerId` instead, as if the right one had been picked. Counts as a
+ * change like a ball, so it syncs to every phone.
+ */
+export function correctBowler(
+  match: Match,
+  bowlerId: string,
+  at: number,
+): { match: Match } | { error: ValidationError } {
+  if (isMatchLocked(match)) return { error: 'matchLocked' };
+  const fix = bowlerCorrection(match);
+  if (!fix) return { error: 'wrongPhase' };
+  const option = fix.options.find((o) => o.playerId === bowlerId);
+  if (!option) return { error: bowlerId === fix.bowlerId ? 'bowlerNotEligible' : 'notInTeam' };
+  if (option.blocked) return { error: 'bowlerNotEligible' };
+  const i = lastBowlerEventIndex(match);
+  const events = match.events.slice();
+  events[i] = { ...events[i], bowlerId } as MatchEvent;
+  return { match: { ...match, events, updatedAt: at, rev: (match.rev ?? 0) + 1 } };
 }
