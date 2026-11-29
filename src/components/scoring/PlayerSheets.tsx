@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { availableBatters, battingTeamFor, bowlerEligibility } from '../../engine/rules';
-import type { bowlerCorrection } from '../../engine/scoring';
+import type { batterCorrection, bowlerCorrection } from '../../engine/scoring';
 import type { InningsState, Match, RetireKind } from '../../engine/types';
 import { useFormat } from '../../hooks/useFormat';
 import { captainMark, playerName } from '../../utils/matchText';
@@ -55,11 +55,14 @@ export function NewBatterSheet({
   inn,
   onPick,
   onUndo,
+  onFixBatter,
 }: {
   match: Match;
   inn: InningsState;
   onPick: (id: string) => void;
   onUndo: () => void;
+  /** A batter so far was entered wrongly. */
+  onFixBatter?: () => void;
 }) {
   const { t } = useTranslation();
   const options = availableBatters(inn, match.teams[inn.battingTeam]).map((id) => ({
@@ -72,6 +75,15 @@ export function NewBatterSheet({
   return (
     <Sheet open title={t('scoring.selectBatter')} footer={<UndoFooter onUndo={onUndo} />}>
       <PlayerList options={options} onPick={onPick} />
+      {onFixBatter && (
+        <button
+          type="button"
+          onClick={onFixBatter}
+          className="mt-3 w-full rounded-xl px-3 py-2 text-sm font-semibold text-emerald-700 active:bg-emerald-50 dark:text-emerald-400 dark:active:bg-emerald-950"
+        >
+          ✎ {t('scoring.fixBatterLink')}
+        </button>
+      )}
     </Sheet>
   );
 }
@@ -125,6 +137,68 @@ export function BowlerSheet({
         >
           ✎ {t('scoring.fixLastOver')}
         </button>
+      )}
+    </Sheet>
+  );
+}
+
+/**
+ * The wrong batter was entered: pick who was entered wrongly, then who it
+ * really was. Their runs, balls and how they got out move across.
+ */
+export function FixBatterSheet({
+  match,
+  inn,
+  correction,
+  onFix,
+  onClose,
+}: {
+  match: Match;
+  inn: InningsState;
+  /** From batterCorrection(). */
+  correction: NonNullable<ReturnType<typeof batterCorrection>>;
+  onFix: (fromId: string, toId: string) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const [from, setFrom] = useState<string | null>(null);
+  const atCrease = [inn.strikerId, inn.nonStrikerId];
+  // Batters at the crease first, then the rest in batting order
+  const batters = [...correction.batters].sort(
+    (a, b) => Number(!atCrease.includes(a)) - Number(!atCrease.includes(b)),
+  );
+  const wrong = batters.map((id) => {
+    const s = inn.batters.find((b) => b.playerId === id)!;
+    return {
+      id,
+      name: playerName(match, id),
+      note: `${f.num(s.runs)} (${f.num(s.balls)})${s.dismissal ? ` · ${t('scoring.wasOut')}` : ''}`,
+    };
+  });
+  const right = correction.options.map((id) => ({ id, name: playerName(match, id) }));
+  return (
+    <Sheet
+      open
+      title={t('scoring.fixBatterTitle')}
+      onClose={onClose}
+      footer={
+        from && (
+          <button type="button" className={`${btn.secondary} flex-1`} onClick={() => setFrom(null)}>
+            ← {t('common.back')}
+          </button>
+        )
+      }
+    >
+      <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
+        {from
+          ? t('scoring.fixBatterTo', { name: playerName(match, from) })
+          : t('scoring.fixBatterFrom')}
+      </p>
+      {from ? (
+        <PlayerList options={right} onPick={(to) => onFix(from, to)} />
+      ) : (
+        <PlayerList options={wrong} onPick={setFrom} />
       )}
     </Sheet>
   );

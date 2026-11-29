@@ -7,6 +7,7 @@ import { MoreSheet, type MoreAction } from '../components/scoring/MoreSheet';
 import {
   BowlerSheet,
   ChangeBowlerSheet,
+  FixBatterSheet,
   NewBatterSheet,
   OpenersSheet,
   RetireSheet,
@@ -22,7 +23,7 @@ import {
 } from '../components/scoring/StatusCards';
 import { ThisOver } from '../components/scoring/ThisOver';
 import { WicketSheet, type Delivery } from '../components/scoring/WicketSheet';
-import { bowlerCorrection } from '../engine/scoring';
+import { batterCorrection, bowlerCorrection } from '../engine/scoring';
 import { KICK_PENALTY_RUNS } from '../engine/rules';
 import type { ExtraType } from '../engine/types';
 import { useFormat } from '../hooks/useFormat';
@@ -37,7 +38,16 @@ import { ballOutcome } from '../utils/ballText';
 import { PageSkeleton } from '../components/common/Skeleton';
 
 type Open =
-  null | 'wicket' | 'other' | 'more' | 'retire' | 'changeBowler' | 'openers' | 'review' | ExtraType;
+  | null
+  | 'wicket'
+  | 'other'
+  | 'more'
+  | 'retire'
+  | 'changeBowler'
+  | 'fixBatter'
+  | 'openers'
+  | 'review'
+  | ExtraType;
 
 export default function ScoringPage() {
   const { t } = useTranslation();
@@ -47,6 +57,7 @@ export default function ScoringPage() {
   const { match, state, notFound, lastError, load, dispatch, undo, clearError } = useMatchStore();
   const setManOfTheMatch = useMatchStore((s) => s.setManOfTheMatch);
   const correctBowlerNow = useMatchStore((s) => s.correctBowler);
+  const correctBatterNow = useMatchStore((s) => s.correctBatter);
   const finishMatch = useMatchStore((s) => s.finish);
   const reopenMatch = useMatchStore((s) => s.reopen);
   const canUnlock = useCanUnlock();
@@ -129,6 +140,8 @@ export default function ScoringPage() {
     !!inn?.bowlerId &&
     (inn.overs[inn.overs.length - 1]?.balls.length ?? 0) > 0;
   const canChangeBowler = !!correction || canReplaceBowler;
+  /** A batter of this innings can be renamed to the player who really batted. */
+  const batterFix = batterCorrection(match);
   const moreEnabled: Record<MoreAction, boolean> = {
     swapStrike: (phase === 'inPlay' || phase === 'needBowler') && !inn?.loneBatter,
     retire: phase === 'inPlay' || phase === 'needBowler',
@@ -268,6 +281,7 @@ export default function ScoringPage() {
               onChangeBowler={
                 canScore && canChangeBowler ? () => setOpen('changeBowler') : undefined
               }
+              onFixBatter={canScore && batterFix ? () => setOpen('fixBatter') : undefined}
             />
             <ThisOver inn={inn} />
             {canScore && (
@@ -352,11 +366,12 @@ export default function ScoringPage() {
               }
             />
           )}
-          {phase === 'needBatter' && inn && (
+          {phase === 'needBatter' && inn && open !== 'fixBatter' && (
             <NewBatterSheet
               match={match}
               inn={inn}
               onUndo={undoNow}
+              onFixBatter={batterFix ? () => setOpen('fixBatter') : undefined}
               onPick={(batterId) => send({ type: 'newBatter', batterId })}
             />
           )}
@@ -364,7 +379,8 @@ export default function ScoringPage() {
             inn &&
             open !== 'more' &&
             open !== 'retire' &&
-            open !== 'changeBowler' && (
+            open !== 'changeBowler' &&
+            open !== 'fixBatter' && (
               <BowlerSheet
                 match={match}
                 inn={inn}
@@ -425,6 +441,17 @@ export default function ScoringPage() {
                 if (correctBowlerNow(bowlerId)) close();
               }}
               onReplace={(bowlerId) => send({ type: 'newBowler', bowlerId })}
+            />
+          )}
+          {inn && open === 'fixBatter' && batterFix && (
+            <FixBatterSheet
+              match={match}
+              inn={inn}
+              correction={batterFix}
+              onClose={close}
+              onFix={(fromId, toId) => {
+                if (correctBatterNow(fromId, toId)) close();
+              }}
             />
           )}
           {inn && open === 'retire' && (
