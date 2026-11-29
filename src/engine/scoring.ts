@@ -28,6 +28,7 @@ import type {
   ReviewRecord,
   RetireEvent,
   TeamIndex,
+  Toss,
 } from './types';
 
 /** Per-over bookkeeping that is not part of the public state. */
@@ -406,7 +407,9 @@ export type ValidationError =
   | 'reviewsOff'
   | 'noReviewLeft'
   /** The scorer finished the match: the score is locked. */
-  | 'matchLocked';
+  | 'matchLocked'
+  /** Balls have been bowled: the side batting first can no longer change. */
+  | 'tossAfterPlay';
 
 /** Returns why `input` cannot be applied in `state`, or null if it can. */
 export function validateEvent(
@@ -700,4 +703,45 @@ export function correctBatter(
     check = res.match;
   }
   return { match: { ...match, events, updatedAt: at, rev: (match.rev ?? 0) + 1 } };
+}
+
+/* ------------------------------ Changing the toss --------------------------- */
+
+/**
+ * What the scorer may change about the toss. Who won it and what they chose
+ * can be fixed any time while the side batting first stays the same. The
+ * sides can swap only before a ball is bowled (the openers are then chosen
+ * again). Null when the match is finished and locked.
+ */
+export function tossChange(match: Match): { canSwapSides: boolean } | null {
+  if (isMatchLocked(match)) return null;
+  const canSwapSides = match.events.every(
+    (e) => e.type === 'inningsStart' || e.type === 'swapStrike' || e.type === 'newBowler',
+  );
+  return { canSwapSides };
+}
+
+/** Records the corrected toss. Counts as a change like a ball, so it syncs to every phone. */
+export function changeToss(
+  match: Match,
+  toss: Toss,
+  at: number,
+): { match: Match } | { error: ValidationError } {
+  const change = tossChange(match);
+  if (!change) return { error: 'matchLocked' };
+  if (toss.winner === match.toss.winner && toss.decision === match.toss.decision) {
+    return { match };
+  }
+  const sameSides = battingTeamFor(0, toss) === battingTeamFor(0, match.toss);
+  if (!sameSides && !change.canSwapSides) return { error: 'tossAfterPlay' };
+  return {
+    match: {
+      ...match,
+      toss: { winner: toss.winner, decision: toss.decision },
+      // The other side bats first now: its openers have to be chosen
+      events: sameSides ? match.events : [],
+      updatedAt: at,
+      rev: (match.rev ?? 0) + 1,
+    },
+  };
 }

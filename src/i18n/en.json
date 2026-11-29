@@ -150,6 +150,10 @@
     "fixBatterTo": "Who really batted instead of {{name}}? {{name}}'s runs, balls and dismissal all move to them.",
     "fixBatterLink": "Wrong batter entered earlier? Fix it",
     "wasOut": "out",
+    "tossTitle": "Change toss",
+    "tossWrong": "Toss entered wrongly? Change it",
+    "tossBatsFirst": "Batting first: {{team}}",
+    "tossOpenersAgain": "The other side bats first, so the openers and first bowler are chosen again.",
     "whoOut": "Who is out?",
     "fielder": "Fielder",
     "deliveryType": "Delivery",
@@ -230,7 +234,8 @@
     "bowlerNotEligible": "That bowler cannot bowl now.",
     "reviewsOff": "Reviews are not on for this match",
     "noReviewLeft": "This team has no review left",
-    "matchLocked": "This match is finished and its score is locked."
+    "matchLocked": "This match is finished and its score is locked.",
+    "tossAfterPlay": "Balls have been bowled, so the side batting first can't change now. Undo back to before the first ball first."
   },
   "team": {
     "position": "{{pos}} place",
