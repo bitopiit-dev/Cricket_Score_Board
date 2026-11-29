@@ -20,6 +20,7 @@ import { RULE_SECTIONS } from '../data/rules';
 import { TOURNAMENT_TEAMS } from '../data/teams';
 import { useFormat } from '../hooks/useFormat';
 import { listMedia, photoUrl } from '../media/gallery';
+import { previewLaunchSound } from '../launch/launchSound';
 import { pushSupport } from '../push/client';
 import { usePrefs, type Theme } from '../store/prefsStore';
 import { assetUrl } from '../utils/asset';
@@ -103,6 +104,7 @@ export default function MorePage() {
             art={<MediaArt photo={photos?.[0]} logo={BPL_LOGO} />}
           />
           <ThemeCard />
+          <SoundCard />
         </div>
         <aside className="grid gap-4 md:grid-cols-2 lg:flex lg:flex-col">
           <Glance members={members.length} />
@@ -254,6 +256,51 @@ function ThemeCard() {
             <span className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold whitespace-nowrap text-slate-700 peer-checked:bg-bpl-yellow peer-checked:text-night-950 peer-focus-visible:ring-2 peer-focus-visible:ring-bpl-yellow/60 dark:text-slate-200">
               <span aria-hidden>{th.icon}</span>
               {t(th.label)}
+            </span>
+          </label>
+        ))}
+      </span>
+    </fieldset>
+  );
+}
+
+/** On/off for the sound played when the app is opened from its icon. */
+function SoundCard() {
+  const { t } = useTranslation();
+  const on = usePrefs((s) => s.launchSound);
+  const setOn = usePrefs((s) => s.setLaunchSound);
+  return (
+    <fieldset className="relative flex flex-wrap items-center gap-x-4 gap-y-3 overflow-hidden rounded-2xl border border-slate-200 p-4 shadow-sm sm:col-span-2 dark:border-slate-800">
+      <span
+        aria-hidden
+        className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-100 text-xl dark:bg-emerald-400/15"
+      >
+        🏏
+      </span>
+      <span className="relative z-10 min-w-0 flex-1">
+        <legend className="float-left block font-display text-xl font-bold tracking-wide">
+          {t('more.launchSound')}
+        </legend>
+        <span className="clear-left block text-sm text-slate-700 dark:text-slate-300">
+          {t('more.launchSoundHint')}
+        </span>
+      </span>
+      <span className="relative z-10 grid w-full grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:w-auto dark:bg-night-950/80">
+        {([true, false] as const).map((value) => (
+          <label key={String(value)} className="cursor-pointer">
+            <input
+              type="radio"
+              name="launch-sound"
+              checked={on === value}
+              onChange={() => {
+                setOn(value);
+                if (value) previewLaunchSound();
+              }}
+              className="peer sr-only"
+            />
+            <span className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold whitespace-nowrap text-slate-700 peer-checked:bg-bpl-yellow peer-checked:text-night-950 peer-focus-visible:ring-2 peer-focus-visible:ring-bpl-yellow/60 dark:text-slate-200">
+              <span aria-hidden>{value ? '🔊' : '🔇'}</span>
+              {t(value ? 'more.soundOn' : 'more.soundOff')}
             </span>
           </label>
         ))}

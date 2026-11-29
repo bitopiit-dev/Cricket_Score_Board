@@ -12,8 +12,11 @@ import { refreshPush } from './push/client';
 import { requestPersistentStorage } from './db/repository';
 import { startMatchSync } from './sync/matchSync';
 import { loadData } from './sync/remoteData';
+import { playLaunchSound } from './launch/launchSound';
 
 void requestPersistentStorage();
+// While the app loads: the bat-and-crowd sound when opened from the home-screen icon
+playLaunchSound();
 
 // Offline start-up (public/sw.js). Only in the built site: in development it
 // would serve stale files.

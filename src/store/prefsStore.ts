@@ -21,11 +21,14 @@ interface PrefsState {
   /** The viewer's own team, shown first on Home; null for none. */
   favoriteTeam: string | null;
   push: PushPrefs | null;
+  /** Play the bat-and-crowd sound when the installed app is opened from its icon. */
+  launchSound: boolean;
   setLang: (lang: Lang) => void;
   setBengaliDigits: (on: boolean) => void;
   setTheme: (theme: Theme) => void;
   setFavoriteTeam: (id: string | null) => void;
   setPush: (push: PushPrefs | null) => void;
+  setLaunchSound: (on: boolean) => void;
 }
 
 /** localStorage that never throws (private mode, blocked storage). */
@@ -61,11 +64,13 @@ export const usePrefs = create<PrefsState>()(
       theme: 'system',
       favoriteTeam: null,
       push: null,
+      launchSound: true,
       setLang: (lang) => set({ lang }),
       setBengaliDigits: (bengaliDigits) => set({ bengaliDigits }),
       setTheme: (theme) => set({ theme }),
       setFavoriteTeam: (favoriteTeam) => set({ favoriteTeam }),
       setPush: (push) => set({ push }),
+      setLaunchSound: (launchSound) => set({ launchSound }),
     }),
     { name: 'csb-prefs', storage: safeStorage },
   ),
