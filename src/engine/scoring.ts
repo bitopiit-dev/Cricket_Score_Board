@@ -629,3 +629,75 @@ export function correctBowler(
   events[i] = { ...events[i], bowlerId } as MatchEvent;
   return { match: { ...match, events, updatedAt: at, rev: (match.rev ?? 0) + 1 } };
 }
+
+/* ---------------------------- Correcting a batter --------------------------- */
+
+function inningsStartIndex(match: Match): number {
+  for (let i = match.events.length - 1; i >= 0; i--) {
+    if (match.events[i].type === 'inningsStart') return i;
+  }
+  return -1;
+}
+
+/**
+ * Batters of the current innings who can be corrected (everyone who has come
+ * in, out or not), and the players who can be named instead (those who
+ * haven't batted yet). Null when there is nothing to correct.
+ */
+export function batterCorrection(match: Match): { batters: string[]; options: string[] } | null {
+  if (isMatchLocked(match)) return null;
+  const state = deriveMatchState(match);
+  const inn = state.current;
+  if (!inn || !duringInnings(state.phase)) return null;
+  const batters = inn.batters.map((b) => b.playerId);
+  const options = match.teams[inn.battingTeam].players
+    .map((p) => p.id)
+    .filter((id) => !batters.includes(id));
+  return batters.length && options.length ? { batters, options } : null;
+}
+
+/** The same event with batter `from` named `to` instead. */
+function renameBatter(ev: MatchEvent, from: string, to: string): MatchEvent {
+  const swap = (id: string) => (id === from ? to : id);
+  switch (ev.type) {
+    case 'inningsStart':
+      return { ...ev, strikerId: swap(ev.strikerId), nonStrikerId: swap(ev.nonStrikerId) };
+    case 'newBatter':
+    case 'retire':
+      return { ...ev, batterId: swap(ev.batterId) };
+    case 'ball':
+      return ev.wicket
+        ? { ...ev, wicket: { ...ev.wicket, batterId: swap(ev.wicket.batterId) } }
+        : ev;
+    default:
+      return ev;
+  }
+}
+
+/**
+ * The scorer entered the wrong batter: everything `fromId` did in this innings
+ * (runs, balls, how out) goes to `toId`, who hasn't batted yet. Counts as a
+ * change like a ball, so it syncs to every phone.
+ */
+export function correctBatter(
+  match: Match,
+  fromId: string,
+  toId: string,
+  at: number,
+): { match: Match } | { error: ValidationError } {
+  if (isMatchLocked(match)) return { error: 'matchLocked' };
+  const fix = batterCorrection(match);
+  if (!fix) return { error: 'wrongPhase' };
+  if (!fix.batters.includes(fromId)) return { error: 'batterNotAtCrease' };
+  if (!fix.options.includes(toId)) return { error: 'batterNotAvailable' };
+  const start = inningsStartIndex(match);
+  const events = match.events.map((ev, i) => (i < start ? ev : renameBatter(ev, fromId, toId)));
+  // Replay the innings so the corrected score still follows every rule
+  let check: Match = { ...match, events: events.slice(0, start) };
+  for (const ev of events.slice(start)) {
+    const res = addEvent(check, ev, { id: ev.id, at: ev.at });
+    if ('error' in res) return res;
+    check = res.match;
+  }
+  return { match: { ...match, events, updatedAt: at, rev: (match.rev ?? 0) + 1 } };
+}

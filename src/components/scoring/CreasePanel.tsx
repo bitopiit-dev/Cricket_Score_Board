@@ -15,12 +15,15 @@ export function CreasePanel({
   inn,
   onSwapStrike,
   onChangeBowler,
+  onFixBatter,
 }: {
   match: Match;
   inn: InningsState;
   onSwapStrike?: () => void;
   /** Scorers only: change or correct the bowler. */
   onChangeBowler?: () => void;
+  /** Scorers only: the wrong batter was entered. */
+  onFixBatter?: () => void;
 }) {
   const { t } = useTranslation();
   const f = useFormat();
@@ -76,18 +79,29 @@ export function CreasePanel({
         </tbody>
       </table>
 
-      {onSwapStrike && (
+      {(onSwapStrike || onFixBatter) && (
         <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={onSwapStrike}
-            className="flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-emerald-700 active:scale-95 active:bg-emerald-50 dark:text-emerald-400 dark:active:bg-emerald-950"
-          >
-            <span aria-hidden className="text-base leading-none">
-              ⇅
-            </span>
-            {t('scoring.swapStrike')}
-          </button>
+          {onFixBatter && (
+            <button
+              type="button"
+              onClick={onFixBatter}
+              className="flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-emerald-700 active:scale-95 active:bg-emerald-50 dark:text-emerald-400 dark:active:bg-emerald-950"
+            >
+              ✎ {t('scoring.fixBatter')}
+            </button>
+          )}
+          {onSwapStrike && (
+            <button
+              type="button"
+              onClick={onSwapStrike}
+              className="flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-emerald-700 active:scale-95 active:bg-emerald-50 dark:text-emerald-400 dark:active:bg-emerald-950"
+            >
+              <span aria-hidden className="text-base leading-none">
+                ⇅
+              </span>
+              {t('scoring.swapStrike')}
+            </button>
+          )}
         </div>
       )}
 
