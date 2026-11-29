@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { matchRepository } from '../db/repository';
 import {
   addEvent,
+  correctBowler,
   deriveMatchState,
   finishMatch,
   reopenMatch,
@@ -24,6 +25,8 @@ interface MatchStore {
   /** Applies an event; returns false (and sets lastError) if rejected. */
   dispatch: (input: MatchEventInput) => boolean;
   undo: () => void;
+  /** Scorer: the wrong bowler was chosen; their balls go to `bowlerId`. */
+  correctBowler: (bowlerId: string) => boolean;
   /** Scorer only: picks (or clears) the Man of the Match. */
   setManOfTheMatch: (playerId: string | null) => void;
   /** Scorer: finishes the match and locks its score. */
@@ -81,6 +84,19 @@ export const useMatchStore = create<MatchStore>((set, get) => ({
     if (next === match) return;
     set({ match: next, state: deriveMatchState(next), lastError: null });
     persist(next);
+  },
+
+  correctBowler(bowlerId) {
+    const { match } = get();
+    if (!match || !mayScore()) return false;
+    const res = correctBowler(match, bowlerId, Date.now());
+    if ('error' in res) {
+      set({ lastError: res.error });
+      return false;
+    }
+    set({ match: res.match, state: deriveMatchState(res.match), lastError: null });
+    persist(res.match);
+    return true;
   },
 
   setManOfTheMatch(playerId) {

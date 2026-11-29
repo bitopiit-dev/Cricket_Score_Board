@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { availableBatters, battingTeamFor, bowlerEligibility } from '../../engine/rules';
+import type { bowlerCorrection } from '../../engine/scoring';
 import type { InningsState, Match, RetireKind } from '../../engine/types';
 import { useFormat } from '../../hooks/useFormat';
 import { captainMark, playerName } from '../../utils/matchText';
@@ -82,12 +83,15 @@ export function BowlerSheet({
   onPick,
   onUndo,
   onClose,
+  onFixLastOver,
 }: {
   match: Match;
   inn: InningsState;
   onPick: (id: string) => void;
   onUndo?: () => void;
   onClose?: () => void;
+  /** Start of an over: the over just finished had the wrong bowler. */
+  onFixLastOver?: () => void;
 }) {
   const { t } = useTranslation();
   const f = useFormat();
@@ -113,6 +117,86 @@ export function BowlerSheet({
       footer={onUndo && <UndoFooter onUndo={onUndo} />}
     >
       <PlayerList options={options} onPick={onPick} />
+      {onFixLastOver && (
+        <button
+          type="button"
+          onClick={onFixLastOver}
+          className="mt-3 w-full rounded-xl px-3 py-2 text-sm font-semibold text-emerald-700 active:bg-emerald-50 dark:text-emerald-400 dark:active:bg-emerald-950"
+        >
+          ✎ {t('scoring.fixLastOver')}
+        </button>
+      )}
+    </Sheet>
+  );
+}
+
+type BowlerChange = 'fix' | 'replace';
+
+/**
+ * Change the bowler at any time: correct a wrong pick (every ball since that
+ * bowler came on goes to the right one) or, mid-over, hand the rest of the
+ * over to someone else (injury, warning).
+ */
+export function ChangeBowlerSheet({
+  match,
+  inn,
+  correction,
+  canReplace,
+  onCorrect,
+  onReplace,
+  onClose,
+}: {
+  match: Match;
+  inn: InningsState;
+  /** From bowlerCorrection(); null when nothing can be corrected. */
+  correction: ReturnType<typeof bowlerCorrection>;
+  /** Mid-over with at least one ball bowled. */
+  canReplace: boolean;
+  onCorrect: (id: string) => void;
+  onReplace: (id: string) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const [mode, setMode] = useState<BowlerChange>(correction ? 'fix' : 'replace');
+  const figures = (id: string) => {
+    const s = inn.bowlers.find((b) => b.playerId === id);
+    return s
+      ? `${f.overs(s.legalBalls)}-${f.num(s.maidens)}-${f.num(s.runsConceded)}-${f.num(s.wickets)}`
+      : undefined;
+  };
+  const list =
+    mode === 'fix'
+      ? (correction?.options ?? [])
+      : bowlerEligibility(inn, match.teams[inn.bowlingTeam], match.settings).filter(
+          (e) => e.playerId !== inn.bowlerId,
+        );
+  const options = list.map((e) => ({
+    id: e.playerId,
+    name: playerName(match, e.playerId),
+    disabled: e.blocked !== null,
+    note: e.blocked ? t(`scoring.${e.blocked}`) : figures(e.playerId),
+  }));
+  const current = correction?.bowlerId ?? inn.bowlerId;
+  return (
+    <Sheet open title={t('scoring.changeBowlerTitle')} onClose={onClose}>
+      {correction && canReplace && (
+        <OptionGrid
+          value={mode}
+          onChange={setMode}
+          cols={2}
+          options={[
+            { value: 'fix', label: t('scoring.bowlerFix') },
+            { value: 'replace', label: t('scoring.bowlerReplace') },
+          ]}
+        />
+      )}
+      <p className="my-3 text-sm text-slate-600 dark:text-slate-400">
+        {t(mode === 'fix' ? 'scoring.bowlerFixHint' : 'scoring.bowlerReplaceHint', {
+          name: current ? playerName(match, current) : '',
+        })}
+      </p>
+      <PlayerList options={options} onPick={(id) => (mode === 'fix' ? onCorrect : onReplace)(id)} />
     </Sheet>
   );
 }

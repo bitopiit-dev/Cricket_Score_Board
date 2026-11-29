@@ -14,10 +14,13 @@ export function CreasePanel({
   match,
   inn,
   onSwapStrike,
+  onChangeBowler,
 }: {
   match: Match;
   inn: InningsState;
   onSwapStrike?: () => void;
+  /** Scorers only: change or correct the bowler. */
+  onChangeBowler?: () => void;
 }) {
   const { t } = useTranslation();
   const f = useFormat();
@@ -102,7 +105,20 @@ export function CreasePanel({
         <tbody>
           {bowler && (
             <tr>
-              <td className="max-w-0 truncate px-1 py-1.5">{playerName(match, bowler.playerId)}</td>
+              <td className="max-w-0 px-1 py-1.5">
+                <span className="flex items-center gap-1">
+                  <span className="truncate">{playerName(match, bowler.playerId)}</span>
+                  {onChangeBowler && (
+                    <button
+                      type="button"
+                      onClick={onChangeBowler}
+                      className="-my-2 flex min-h-11 shrink-0 items-center rounded-full px-2 text-xs font-semibold text-emerald-700 active:scale-95 active:bg-emerald-50 dark:text-emerald-400 dark:active:bg-emerald-950"
+                    >
+                      ✎ {t('scoring.changeBowlerShort')}
+                    </button>
+                  )}
+                </span>
+              </td>
               <td className={td}>{f.overs(bowler.legalBalls)}</td>
               <td className={td}>{f.num(bowler.maidens)}</td>
               <td className={td}>{f.num(bowler.runsConceded)}</td>
