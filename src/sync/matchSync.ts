@@ -169,40 +169,91 @@ async function resolveConflict(id: string, local: Match): Promise<void> {
   window.dispatchEvent(new CustomEvent(MATCH_CONFLICT, { detail: id }));
 }
 
+export interface FlushDeps {
+  db: Pick<typeof db, 'matches'>;
+  readQueue: () => string[];
+  writeQueue: (ids: string[]) => void;
+  /** Sends one row; resolves with the server's error, if any. */
+  upload: (row: Record<string, unknown>) => Promise<{ error: UploadError }>;
+  email: () => string | null;
+  /** The server already has a newer copy of this match. */
+  onStale: (id: string, local: Match) => Promise<void>;
+}
+
+/** Revision and time of the copy that was sent; null for a delete. */
+type Sent = { rev?: number; updatedAt?: number } | null;
+
+/**
+ * Uploads every queued match once. A match leaves the queue only when the copy
+ * now on the phone is the one that was sent: a ball scored while its upload was
+ * on the way keeps the match queued, so that ball is sent too. Returns true
+ * when something new is waiting for another pass (failed uploads wait for the
+ * next try instead).
+ */
+export async function flushQueue(deps: FlushDeps): Promise<boolean> {
+  const ids = deps.readQueue();
+  if (ids.length === 0) return false;
+  const sent = new Map<string, Sent>();
+  for (const id of ids) {
+    const m = await deps.db.matches.get(id);
+    const email = deps.email();
+    const row: Record<string, unknown> = m
+      ? { id, data: m, deleted: false, updated_at: m.updatedAt ?? Date.now(), updated_by: email }
+      : { id, data: {}, deleted: true, updated_at: Date.now(), updated_by: email };
+    if (revColumn) row.rev = m?.rev ?? 0;
+    let { error } = await deps.upload(row);
+    if (error && revColumn && noRevColumn(error)) {
+      // The database hasn't had SQL patch 2 yet: upload the old way meanwhile
+      revColumn = false;
+      delete row.rev;
+      ({ error } = await deps.upload(row));
+    }
+    if (!error) sent.set(id, m ? { rev: m.rev, updatedAt: m.updatedAt } : null);
+    else if (m && isStale(error)) {
+      await deps.onStale(id, m);
+      sent.set(id, null); // the server's copy now stands on this phone
+    }
+  }
+  // Keep any match that changed on this phone while its upload was on the way
+  const done: string[] = [];
+  let changedMeanwhile = false;
+  for (const [id, copy] of sent) {
+    if (copy === null) {
+      done.push(id); // a delete, or the server's copy now stands here
+      continue;
+    }
+    const now = await deps.db.matches.get(id);
+    if (now && compareCopies(now, copy) !== 0) changedMeanwhile = true;
+    else done.push(id);
+  }
+  const left = deps.readQueue().filter((id) => !done.includes(id));
+  deps.writeQueue(left);
+  // Also go again for a match queued for the first time during this pass
+  return changedMeanwhile || left.some((id) => !ids.includes(id));
+}
+
 let flushing = false;
+const liveDeps = (): FlushDeps => ({
+  db,
+  readQueue,
+  writeQueue,
+  upload: (row) =>
+    withTimeout(supabase!.from('matches').upsert(row), 8000)
+      .then((r) => ({ error: r.error as UploadError }))
+      .catch((e: Error) => ({ error: e as UploadError })),
+  email: () => authState().email,
+  onStale: resolveConflict,
+});
+
 /** Uploads queued matches. Safe to call often. */
 export async function flushUploads(): Promise<void> {
   if (!supabase || flushing || !canScore()) return;
-  const ids = readQueue();
-  if (ids.length === 0) return;
   flushing = true;
   try {
-    const email = authState().email;
-    const done: string[] = [];
-    for (const id of ids) {
-      const m = await db.matches.get(id);
-      const row: Record<string, unknown> = m
-        ? { id, data: m, deleted: false, updated_at: m.updatedAt ?? Date.now(), updated_by: email }
-        : { id, data: {}, deleted: true, updated_at: Date.now(), updated_by: email };
-      if (revColumn) row.rev = m?.rev ?? 0;
-      const send = () =>
-        withTimeout(supabase!.from('matches').upsert(row), 8000).catch((e: Error) => ({
-          error: e as UploadError,
-        }));
-      let { error } = (await send()) as { error: UploadError };
-      if (error && revColumn && noRevColumn(error)) {
-        // The database hasn't had SQL patch 2 yet: upload the old way meanwhile
-        revColumn = false;
-        delete row.rev;
-        ({ error } = (await send()) as { error: UploadError });
-      }
-      if (!error) done.push(id);
-      else if (m && isStale(error)) {
-        done.push(id);
-        await resolveConflict(id, m);
-      }
+    // A ball scored during an upload is sent straight after it (a few passes at most)
+    for (let pass = 0; pass < 5; pass++) {
+      if (!(await flushQueue(liveDeps()))) break;
     }
-    writeQueue(readQueue().filter((id) => !done.includes(id)));
   } finally {
     flushing = false;
   }
