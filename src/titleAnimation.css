@@ -1,0 +1,35 @@
+[data-bpl-title] {
+  background: linear-gradient(
+    100deg,
+    #fff 0%, #fff 40%,
+    #fbbf24 47%, #fff3c4 50%, #fbbf24 53%,
+    #fff 60%, #fff 100%
+  );
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation:
+    bpl-title-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    bpl-title-shine 4.5s ease-in-out 1s infinite;
+}
+
+[data-bpl-title],
+[data-bpl-title] * {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+}
+
+@keyframes bpl-title-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.94); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes bpl-title-shine {
+  0%, 55% { background-position: 100% 0; }
+  100%    { background-position: 0% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-bpl-title] { animation: none; }
+}
