@@ -13,6 +13,7 @@ import { requestPersistentStorage } from './db/repository';
 import { startMatchSync } from './sync/matchSync';
 import { loadData } from './sync/remoteData';
 import { playLaunchSound } from './launch/launchSound';
+import './titleAnimation';
 
 void requestPersistentStorage();
 // While the app loads: the bat-and-crowd sound when opened from the home-screen icon
