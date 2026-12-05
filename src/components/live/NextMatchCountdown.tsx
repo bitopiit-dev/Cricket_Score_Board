@@ -202,12 +202,14 @@ function CountdownSlide({
   const bengaliDigits = usePrefs((s) => s.bengaliDigits);
   const [idA, idB] = fixtureTeams(fx, ts);
   const c = countdown(fixtureStart(fx), now);
-  const groups: [number, string][] = [
+  const allGroups: [number, string][] = [
     [c.days, t('homePage.days')],
     [c.hours, t('homePage.hours')],
     [c.minutes, t('homePage.minutes')],
     [c.seconds, t('homePage.seconds')],
   ];
+  // On match day "00 days" says nothing, so leave it out and save the width
+  const groups = c.days > 0 ? allGroups : allGroups.slice(1);
 
   const board = c.due ? (
     <p className="countdown-due py-3 text-center font-display text-4xl font-extrabold tracking-wide text-bpl-yellow">
@@ -251,17 +253,18 @@ function CountdownSlide({
           </span>
         </div>
 
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center sm:gap-4">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center lg:gap-4">
           <Side slot={fx.teamA} id={idA} fx={fx} ts={ts} />
-          <span className="font-display text-xl font-bold text-night-muted sm:hidden">
+          <span className="font-display text-xl font-bold text-night-muted lg:hidden">
             {t('common.vs')}
           </span>
-          {/* Wider screens: the clock between the two teams */}
-          <div className="hidden sm:block">{board}</div>
+          {/* Wide screens only: the clock between the two teams. Tablets keep it
+              underneath, where it has the full width of the card. */}
+          <div className="hidden lg:block">{board}</div>
           <Side slot={fx.teamB} id={idB} fx={fx} ts={ts} />
         </div>
 
-        <div className="sm:hidden">{board}</div>
+        <div className="lg:hidden">{board}</div>
 
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <p className="text-center text-sm text-white/85">
