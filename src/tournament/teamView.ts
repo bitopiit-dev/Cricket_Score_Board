@@ -1,5 +1,5 @@
 import { FIXTURES, type Fixture } from '../data/fixtures';
-import type { GroupId, TournamentTeam } from '../data/teams';
+import { TOURNAMENT_TEAMS, type GroupId, type TournamentTeam } from '../data/teams';
 import { teamsOfGroup } from './groups';
 import {
   fixtureTeams,
@@ -126,6 +126,44 @@ export interface GroupCard {
   row?: TableRow;
   /** 1-based place in the group, once the group has started. */
   position?: number;
+  /** Super Six cards: the group place that took the team through. */
+  seed?: { group: GroupId; pos: number };
+}
+
+/**
+ * The six Super Six teams for the Teams tab, or null until both groups are
+ * finished. Before the first Super Six match they come in seed order (A 1st,
+ * B 1st, A 2nd, …) with no place, since points start again from zero; after it
+ * they follow the Super Six table. Each card keeps the group place it came from.
+ */
+export function superSixCards(
+  ts: TournamentState,
+  teams: readonly TournamentTeam[] = TOURNAMENT_TEAMS,
+): GroupCard[] | null {
+  if (!ts.complete.groupA || !ts.complete.groupB) return null;
+  const seeds = [1, 2, 3].flatMap((pos) =>
+    (['A', 'B'] as const).map((group) => ({
+      group,
+      pos,
+      teamId: ts.resolve({ kind: 'groupPos', group, pos }),
+    })),
+  );
+  const rows = ts.tables.superSix;
+  const started = rows.some((r) => r.played > 0);
+  const order = started ? rows.map((r) => r.teamId) : seeds.map((s) => s.teamId);
+  const cards: GroupCard[] = [];
+  for (const id of order) {
+    const team = teams.find((t) => t.id === id);
+    const seed = seeds.find((s) => s.teamId === id);
+    if (!team || !seed) continue;
+    cards.push({
+      team,
+      row: rows.find((r) => r.teamId === id),
+      position: started ? cards.length + 1 : undefined,
+      seed: { group: seed.group, pos: seed.pos },
+    });
+  }
+  return cards.length ? cards : null;
 }
 
 /**

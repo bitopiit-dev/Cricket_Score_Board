@@ -578,6 +578,7 @@ table,
   --g1: #a855f7;
   --g2: #f472b6;
 }
+.neon [data-group='S6'],
 .neon [data-stage='superSix'] {
   --g1: #f59e0b;
   --g2: #fde047;
@@ -622,7 +623,7 @@ table,
   right: 1.1rem;
   font:
     italic 800 7.5rem/1 'Barlow Condensed',
-    sans-serif; /* only the Latin letter A or B */
+    sans-serif; /* only Latin: A, B or S6 */
   color: transparent;
   -webkit-text-stroke: 2px color-mix(in srgb, var(--g1) 35%, transparent);
   pointer-events: none;

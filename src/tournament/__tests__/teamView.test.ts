@@ -6,6 +6,7 @@ import type { Match } from '../../engine/types';
 import { tournamentState } from '../standings';
 import {
   groupCards,
+  superSixCards,
   teamFixtures,
   teamLiveFixture,
   teamRecord,
@@ -15,10 +16,13 @@ import {
 
 let seq = 0;
 
-/** Scores a 1-over fixture: side A makes `a` runs, side B chases with up to `b`. */
-function play(no: number, a: number, b: number): Match {
+/**
+ * Scores a 1-over fixture: side A makes `a` runs, side B chases with up to `b`.
+ * `sides` names the teams where the fixture lists places (Super Six).
+ */
+function play(no: number, a: number, b: number, sides?: string[]): Match {
   const f = FIXTURES.find((x) => x.no === no)!;
-  const ids = [f.teamA, f.teamB].map((s) => (s.kind === 'team' ? s.teamId : ''));
+  const ids = sides ?? [f.teamA, f.teamB].map((s) => (s.kind === 'team' ? s.teamId : ''));
   const m = makeMatch(11, { overs: 1 });
   m.id = `tv${++seq}`;
   m.updatedAt = seq;
@@ -202,5 +206,50 @@ describe('groupCards', () => {
     const cards = groupCards('B', rows);
     expect(cards).toHaveLength(6);
     expect(cards[5].position).toBeUndefined();
+  });
+});
+
+describe('superSixCards', () => {
+  const topThree = (g: 'A' | 'B') =>
+    TOURNAMENT_TEAMS.filter((t) => t.group === g)
+      .slice(0, 3)
+      .map((t) => t.id);
+
+  it('is empty until both groups are finished', () => {
+    expect(superSixCards(tournamentState([]))).toBeNull();
+    const groupAOnly = playGroups().filter(
+      (m) => FIXTURES.find((f) => f.id === m.fixtureId)?.stage === 'groupA',
+    );
+    expect(superSixCards(tournamentState(groupAOnly))).toBeNull();
+  });
+
+  it('lists the six qualifiers in seed order with their group place, no rank yet', () => {
+    const cards = superSixCards(tournamentState(playGroups()))!;
+    const [a, b] = [topThree('A'), topThree('B')];
+    expect(cards.map((c) => c.team.id)).toEqual([a[0], b[0], a[1], b[1], a[2], b[2]]);
+    expect(cards.map((c) => c.seed)).toEqual([
+      { group: 'A', pos: 1 },
+      { group: 'B', pos: 1 },
+      { group: 'A', pos: 2 },
+      { group: 'B', pos: 2 },
+      { group: 'A', pos: 3 },
+      { group: 'B', pos: 3 },
+    ]);
+    expect(cards.every((c) => c.position === undefined && c.row?.points === 0)).toBe(true);
+  });
+
+  it('follows the Super Six table once a Super Six match is played', () => {
+    const groups = playGroups();
+    const first = FIXTURES.find((f) => f.stage === 'superSix')!;
+    const before = tournamentState(groups);
+    const sides = [before.resolve(first.teamA)!, before.resolve(first.teamB)!];
+    // Side B wins the chase
+    const ts = tournamentState([...groups, play(first.no, 3, 6, sides)]);
+    const cards = superSixCards(ts)!;
+    expect(cards.map((c) => c.team.id)).toEqual(ts.tables.superSix.map((r) => r.teamId));
+    expect(cards.map((c) => c.position)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(cards[0].team.id).toBe(sides[1]);
+    expect(cards[0].row?.points).toBe(2);
+    expect(cards.every((c) => c.seed)).toBe(true);
   });
 });

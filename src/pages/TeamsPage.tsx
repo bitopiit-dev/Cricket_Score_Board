@@ -8,18 +8,20 @@ import { useFormat } from '../hooks/useFormat';
 import { useTournament } from '../hooks/useTournament';
 import { usePrefs } from '../store/prefsStore';
 import { QUALIFIERS } from '../tournament/format';
-import { groupCards, type GroupCard } from '../tournament/teamView';
+import { groupCards, superSixCards, type GroupCard } from '../tournament/teamView';
 
 /**
  * Teams tab: the 12 tournament teams by group; tap one for its squad.
  * Once a group has started, its cards follow the points table and show each
- * team's place, points, wins and losses.
+ * team's place, points, wins and losses. When both groups are over, the six
+ * Super Six teams come first in the same cards, with their Super Six points.
  */
 export default function TeamsPage() {
   const { t } = useTranslation();
   const f = useFormat();
   // Standings load in the background; the cards show at once without them.
   const tour = useTournament();
+  const superSix = tour ? superSixCards(tour.ts) : null;
   return (
     <main className="mx-auto flex w-full max-w-lg flex-col gap-5 p-4 md:max-w-3xl lg:max-w-5xl">
       <PageTitle>
@@ -28,12 +30,26 @@ export default function TeamsPage() {
           ({f.num(TOURNAMENT_TEAMS.length)})
         </span>
       </PageTitle>
+      {/* Once the groups are over, the six teams still in it come first */}
+      {superSix && (
+        <TeamSection
+          id="S6"
+          title={t('stage.superSix')}
+          note={t('points.qualifySemis', { n: f.num(QUALIFIERS.superSix) })}
+          cards={superSix}
+          qualifyTop={QUALIFIERS.superSix}
+          wide
+        />
+      )}
       <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
         {(['A', 'B'] as GroupId[]).map((g) => (
-          <GroupSection
+          <TeamSection
             key={g}
-            group={g}
+            id={g}
+            title={t('points.group', { g })}
+            note={t('points.qualifySuperSix', { n: f.num(QUALIFIERS.group) })}
             cards={groupCards(g, tour?.ts.tables[g === 'A' ? 'groupA' : 'groupB'])}
+            qualifyTop={QUALIFIERS.group}
           />
         ))}
       </div>
@@ -41,24 +57,36 @@ export default function TeamsPage() {
   );
 }
 
-function GroupSection({ group, cards }: { group: GroupId; cards: GroupCard[] }) {
-  const { t } = useTranslation();
-  const f = useFormat();
+function TeamSection({
+  id,
+  title,
+  note,
+  cards,
+  qualifyTop,
+  wide,
+}: {
+  /** "A", "B" or "S6": the neon theme colours the panel and prints this big in the corner. */
+  id: string;
+  title: string;
+  note: string;
+  cards: GroupCard[];
+  qualifyTop: number;
+  /** Full page width: all six cards in one row on wide screens. */
+  wide?: boolean;
+}) {
   return (
-    <section aria-label={t('points.group', { g: group })} data-group={group}>
+    <section aria-label={title} data-group={id}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 border-b border-slate-200 pb-2 dark:border-slate-800">
-        <h2 className="font-display text-2xl font-bold tracking-wide">
-          {t('points.group', { g: group })}
-        </h2>
+        <h2 className="font-display text-2xl font-bold tracking-wide">{title}</h2>
         <p className="flex items-center gap-1.5 text-[13px] text-slate-600 dark:text-slate-400">
           <span aria-hidden className="size-2.5 rounded-[3px] bg-emerald-500" />
-          {t('points.qualifySuperSix', { n: f.num(QUALIFIERS.group) })}
+          {note}
         </p>
       </div>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${wide ? 'lg:grid-cols-6' : ''}`}>
         {cards.map((card) => (
           <li key={card.team.id}>
-            <TeamCard card={card} />
+            <TeamCard card={card} qualifyTop={qualifyTop} />
           </li>
         ))}
       </ul>
@@ -66,12 +94,18 @@ function GroupSection({ group, cards }: { group: GroupId; cards: GroupCard[] }) 
   );
 }
 
-function TeamCard({ card: { team, row, position } }: { card: GroupCard }) {
+function TeamCard({
+  card: { team, row, position, seed },
+  qualifyTop,
+}: {
+  card: GroupCard;
+  qualifyTop: number;
+}) {
   const { t } = useTranslation();
   const f = useFormat();
   const favorite = usePrefs((s) => s.favoriteTeam) === team.id;
   const captain = team.players.find((p) => p.captain);
-  const qualifying = position !== undefined && position <= QUALIFIERS.group;
+  const qualifying = position !== undefined && position <= qualifyTop;
   const squad = team.players.length;
 
   return (
@@ -112,6 +146,23 @@ function TeamCard({ card: { team, row, position } }: { card: GroupCard }) {
           >
             {t(`slot.ord${position}`)}
             {qualifying && <span className="sr-only"> {t('points.qualifiedMark')}</span>}
+          </span>
+        )}
+        {/* Super Six: the group place that took the team through, e.g. "A · 1st" */}
+        {seed && (
+          <span
+            className={`rounded-md px-2 font-display text-sm leading-6 font-bold tracking-wide ${
+              position === undefined
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-400'
+                : 'ml-1 bg-slate-100 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            <span aria-hidden>
+              {seed.group} · {t(`slot.ord${seed.pos}`)}
+            </span>
+            <span className="sr-only">
+              {t('slot.groupPos', { g: seed.group, pos: t(`slot.ord${seed.pos}`) })}
+            </span>
           </span>
         )}
       </span>
