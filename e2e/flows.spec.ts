@@ -72,6 +72,8 @@ test('points table ranks nobody before the first match', async ({ page }) => {
 });
 
 test('fixture filters change the list', async ({ page }) => {
+  // A day in the group stage: once it ends, the list holds no Group A days still to come
+  await page.clock.setFixedTime(new Date('2026-11-20T10:00:00+06:00'));
   await open(page, 'fixtures');
   const groupA = page.getByRole('button', { name: 'গ্রুপ A', exact: true });
   await groupA.click();
