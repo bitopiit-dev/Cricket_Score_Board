@@ -1,6 +1,7 @@
 """Build public/downloads/bpl-2027-fixture.pdf from docs/fixture-bpl-2027.json.
 
-Run from the project folder after any fixture change:
+Run from the project folder after any fixture change, and after each stage ends:
+    node scripts/fixture-slots.mjs      # fills "Group A - 1st" etc. with the teams that earned them
     python scripts/build-fixture-pdf.py
 Needs: pip install reportlab pillow   (Windows: uses the Arial fonts in C:\\Windows\\Fonts)
 """
@@ -100,10 +101,23 @@ grp_st = ParagraphStyle('gh', fontName='C', fontSize=11.5, textColor=colors.whit
 
 PAD0 = [('VALIGN', (0, 0), (-1, -1), 'MIDDLE')] + [(k, (0, 0), (-1, -1), 0) for k in
         ('LEFTPADDING', 'RIGHTPADDING', 'TOPPADDING', 'BOTTOMPADDING')]
+# Places already decided ("Group A - 1st" -> team), written by: node scripts/fixture-slots.mjs
+SLOTS_FILE = P('docs', 'fixture-slots.json')
+SLOTS = json.load(open(SLOTS_FILE, encoding='utf-8')) if os.path.exists(SLOTS_FILE) else {}
+slot_key = lambda s: s.replace('–', '-').replace('—', '-')
+SLOTS = {slot_key(k): v for k, v in SLOTS.items()}
+
 def team_cell(name):
-    if name not in logos:  # a slot such as "Group A – 1st"
-        return Paragraph(name, slot_st)
-    t = Table([[RLImage(logos[name], 5.6 * mm, 5.6 * mm), Paragraph(name.replace('&', '&amp;'), team_st)]],
+    place = None
+    if name not in logos and slot_key(name) in SLOTS:  # a place that is now decided
+        place, name = name, SLOTS[slot_key(name)]
+    label = name.replace('&', '&amp;')
+    if place:  # the place stays visible under the team, e.g. "Group A - 1st"
+        label += f'<br/><font name="R" size="6.8" color="#5b6478">{slot_key(place)}</font>'
+    if name not in logos:
+        # a slot still to be decided, or a team with no logo
+        return Paragraph(label, team_st if place else slot_st)
+    t = Table([[RLImage(logos[name], 5.6 * mm, 5.6 * mm), Paragraph(label, team_st)]],
               colWidths=[7 * mm, None])
     t.setStyle(TableStyle(PAD0)); return t
 
