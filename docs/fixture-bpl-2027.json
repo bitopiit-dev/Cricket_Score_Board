@@ -44,7 +44,7 @@
   {"match": 43, "date": "2026-12-14", "time": "12:00", "teamA": "Group A – 1st", "teamB": "Group A – 2nd", "stage": "Super Six"},
   {"match": 44, "date": "2026-12-14", "time": "13:00", "teamA": "Group B – 3rd", "teamB": "Group A – 3rd", "stage": "Super Six"},
   {"match": 45, "date": "2026-12-15", "time": "12:00", "teamA": "Group B – 1st", "teamB": "Group B – 2nd", "stage": "Super Six"},
-  {"match": 46, "date": "2026-12-17", "time": "12:00", "teamA": "Super Six – 1st", "teamB": "Super Six – 4th", "stage": "Semi-Final 1"},
-  {"match": 47, "date": "2026-12-17", "time": "13:00", "teamA": "Super Six – 2nd", "teamB": "Super Six – 3rd", "stage": "Semi-Final 2"},
-  {"match": 48, "date": "2026-12-19", "time": "12:00", "teamA": "Winner SF-1", "teamB": "Winner SF-2", "stage": "Final"}
+  {"match": 46, "date": "2026-12-19", "time": "12:00", "teamA": "Super Six – 1st", "teamB": "Super Six – 4th", "stage": "Semi-Final 1"},
+  {"match": 47, "date": "2026-12-20", "time": "12:00", "teamA": "Super Six – 2nd", "teamB": "Super Six – 3rd", "stage": "Semi-Final 2"},
+  {"match": 48, "date": "2026-12-22", "time": "12:00", "teamA": "Winner SF-1", "teamB": "Winner SF-2", "stage": "Final"}
 ]

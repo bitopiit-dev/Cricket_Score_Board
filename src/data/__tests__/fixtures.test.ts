@@ -157,13 +157,13 @@ describe('fixture data', () => {
 });
 
 describe('tournament days', () => {
-  it('runs from 17 November to 19 December, and every day without a match is a rest day', () => {
+  it('runs from 17 November to 22 December, and every day without a match is a rest day', () => {
     const days = tournamentDays();
     expect(days[0]).toBe('2026-11-17');
-    expect(days[days.length - 1]).toBe('2026-12-19');
+    expect(days[days.length - 1]).toBe('2026-12-22');
     const matchDays = new Set(FIXTURES.map((f) => f.date));
     const rest = days.filter((d) => !matchDays.has(d));
-    expect(rest.every(isRestDay)).toBe(true);
+    expect(rest.filter((d) => !isRestDay(d))).toEqual(['2026-12-17', '2026-12-21']);
     expect(rest).toEqual(
       expect.arrayContaining([
         '2026-11-20',

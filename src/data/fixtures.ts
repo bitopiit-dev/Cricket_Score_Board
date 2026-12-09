@@ -499,7 +499,7 @@ export const FIXTURES: readonly Fixture[] = [
   {
     id: 'f46',
     no: 46,
-    date: '2026-12-17',
+    date: '2026-12-19',
     time: '12:00',
     stage: 'semi1',
     teamA: superSixPos(1),
@@ -508,8 +508,8 @@ export const FIXTURES: readonly Fixture[] = [
   {
     id: 'f47',
     no: 47,
-    date: '2026-12-17',
-    time: '13:00',
+    date: '2026-12-20',
+    time: '12:00',
     stage: 'semi2',
     teamA: superSixPos(2),
     teamB: superSixPos(3),
@@ -517,7 +517,7 @@ export const FIXTURES: readonly Fixture[] = [
   {
     id: 'f48',
     no: 48,
-    date: '2026-12-19',
+    date: '2026-12-22',
     time: '12:00',
     stage: 'final',
     teamA: winnerOf('semi1'),

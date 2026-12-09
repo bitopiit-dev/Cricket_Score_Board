@@ -104,7 +104,7 @@ sample data only and does not touch the app or Supabase.
 ### Format and awards
 
 - Format (official fixture, 48 matches from Tuesday 17 November to the final on
-  Saturday 19 December 2026, two a day at 12:00 PM and 1:00 PM, in
+  Tuesday 22 December 2026, two a day at 12:00 PM and 1:00 PM, in
   [`src/data/fixtures.ts`](src/data/fixtures.ts), generated from
   [`docs/fixture-bpl-2027.json`](docs/fixture-bpl-2027.json)). A team's group
   is read from the fixture list (`src/tournament/groups.ts`), so the points
