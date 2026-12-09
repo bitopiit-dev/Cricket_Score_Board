@@ -49,7 +49,19 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
-   
+
+      # The downloadable fixture PDF is rebuilt from docs/fixture-bpl-2027.json
+      # so it always matches the fixture dates in the app.
+      - name: Refresh fixture PDF slots
+        continue-on-error: true
+        run: node scripts/fixture-slots.mjs
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      - name: Rebuild fixture PDF
+        run: |
+          python3 -m pip install --quiet reportlab pillow fonttools
+          BPL_UPDATED=2026-12-09 python3 scripts/build-fixture-pdf.py   
       - name: Build
         run: npm run build
         env:
