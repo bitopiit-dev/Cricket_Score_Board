@@ -61,7 +61,7 @@ jobs:
       - name: Rebuild fixture PDF
         run: |
           python3 -m pip install --quiet reportlab pillow fonttools
-          BPL_UPDATED=2026-12-09 python3 scripts/build-fixture-pdf.py   
+          TZ=Asia/Dhaka python3 scripts/build-fixture-pdf.py   
       - name: Build
         run: npm run build
         env:
