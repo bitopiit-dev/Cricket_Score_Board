@@ -529,7 +529,9 @@
     "congratulations": "অভিনন্দন!",
     "champion": "চ্যাম্পিয়ন",
     "runnerUp": "রানার-আপ: {{team}}",
-    "wellPlayed": "Well Played, {{team}}!"
+    "wellPlayed": "Well Played, {{team}}!",
+    "runnerUpLabel": "রানার-আপ",
+    "wellPlayedNote": "ফাইনালে দারুণ লড়াই — স্মরণীয় টুর্নামেন্টের জন্য ধন্যবাদ!"
   },
   "install": {
     "title": "BPL-2027 ফোনের হোম স্ক্রিনে রাখুন",

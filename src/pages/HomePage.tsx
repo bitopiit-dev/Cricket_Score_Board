@@ -14,7 +14,7 @@ import { useShareMatch } from '../hooks/useShareMatch';
 import { InstallHint } from '../components/layout/InstallHint';
 import { NoticeBanner } from '../components/layout/NoticeBanner';
 import { NextMatchCountdown } from '../components/live/NextMatchCountdown';
-import { ChampionBanner } from '../components/live/ChampionBanner';
+import { ChampionBanner, RunnerUpCard } from '../components/live/ChampionBanner';
 import { useFormat } from '../hooks/useFormat';
 import { useNow, useTournament } from '../hooks/useTournament';
 import { usePrefs } from '../store/prefsStore';
@@ -76,7 +76,11 @@ export default function HomePage() {
       <div className="flex min-w-0 flex-col gap-4">
         <FavoriteTeamCard ts={tour.ts} />
         <InstallHint />
-        <Progress ts={tour.ts} />
+        {hero.kind === 'champion' ? (
+          <RunnerUpCard match={hero.match} state={hero.state} />
+        ) : (
+          <Progress ts={tour.ts} />
+        )}
         {next3.length > 0 && <NextMatches fixtures={next3} ts={tour.ts} />}
       </div>
     </main>

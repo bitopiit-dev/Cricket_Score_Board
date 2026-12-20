@@ -537,7 +537,9 @@
     "congratulations": "Congratulations!",
     "champion": "Champions",
     "runnerUp": "Runner-up: {{team}}",
-    "wellPlayed": "Well Played, {{team}}!"
+    "wellPlayed": "Well Played, {{team}}!",
+    "runnerUpLabel": "Runner-up",
+    "wellPlayedNote": "A great fight in the final — thank you for a memorable tournament!"
   },
   "install": {
     "title": "Put BPL-2027 on your home screen",

@@ -83,10 +83,44 @@ export function ChampionBanner({ match, state }: { match: Match; state: MatchSta
             </span>
           )}
         </div>
-        <p className="rounded-full bg-white/10 px-4 py-1.5 font-display text-base font-bold text-white ring-1 ring-white/25">
-          👏 {t('homePage.wellPlayed', { team: runnerName })}
-        </p>
       </div>
     </Link>
+  );
+}
+
+/**
+ * Below the champion banner, in place of tournament progress once the final
+ * is decided: the runner-up team's logo and name with a Well Played message.
+ */
+export function RunnerUpCard({ match, state }: { match: Match; state: MatchState }) {
+  const { t } = useTranslation();
+  if (state.result?.kind !== 'won') return null;
+  const loser = (1 - state.result.winner) as 0 | 1;
+  const runnerTeam = findTeam(match.teams[loser].teamId);
+  const runnerName = runnerTeam?.name ?? match.teams[loser].name;
+
+  return (
+    <section className="relative overflow-hidden rounded-2xl bg-night-950 p-5 text-center text-white shadow-sm ring-1 ring-night-line">
+      <div
+        aria-hidden
+        className="absolute inset-0 opacity-50"
+        style={{
+          background: `radial-gradient(65% 60% at 50% 0%, ${runnerTeam?.color ?? 'var(--color-night-line)'}, transparent 70%)`,
+        }}
+      />
+      <div className="relative flex flex-col items-center gap-2">
+        <p className="text-xs font-semibold tracking-[0.18em] text-white/75 uppercase">
+          🥈 {t('homePage.runnerUpLabel')}
+        </p>
+        <TeamAvatar name={runnerName} color={runnerTeam?.color} logo={runnerTeam?.logo} size="xl" />
+        <p lang="en" className="font-display text-3xl leading-tight font-extrabold">
+          {runnerName}
+        </p>
+        <p className="rounded-full bg-white/10 px-4 py-1.5 font-display text-lg font-bold ring-1 ring-white/25">
+          👏 {t('homePage.wellPlayed', { team: runnerName })}
+        </p>
+        <p className="text-sm text-white/80">{t('homePage.wellPlayedNote')}</p>
+      </div>
+    </section>
   );
 }
