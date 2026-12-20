@@ -29,7 +29,7 @@ export function NextMatchCountdown() {
   if (day.length === 0) return null;
   if (day.length === 1)
     return (
-      <Frame>
+      <Frame party={day[0].stage === 'final'}>
         <CountdownSlide fx={day[0]} ts={tour.ts} now={now} first />
       </Frame>
     );
@@ -39,10 +39,14 @@ export function NextMatchCountdown() {
 const FRAME =
   'relative overflow-hidden rounded-3xl bg-night-950 text-white shadow-lg ring-1 ring-night-line';
 
-function Frame({ children }: { children: ReactNode }) {
+function Frame({ children, party }: { children: ReactNode; party?: boolean }) {
   const { t } = useTranslation();
   return (
-    <section aria-label={t('homePage.nextMatch')} data-board="next" className={FRAME}>
+    <section
+      aria-label={t('homePage.nextMatch')}
+      data-board="next"
+      className={party ? `${FRAME} final-party-frame` : FRAME}
+    >
       {children}
     </section>
   );
@@ -97,7 +101,7 @@ function Carousel({
       aria-roledescription={t('homePage.carousel')}
       aria-label={t('homePage.nextMatch')}
       data-board="next"
-      className={FRAME}
+      className={fixtures.some((fx) => fx.stage === 'final') ? `${FRAME} final-party-frame` : FRAME}
       onMouseEnter={() => setHeld(true)}
       onMouseLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
@@ -201,6 +205,7 @@ function CountdownSlide({
   const lang = usePrefs((s) => s.lang);
   const bengaliDigits = usePrefs((s) => s.bengaliDigits);
   const [idA, idB] = fixtureTeams(fx, ts);
+  const party = fx.stage === 'final';
   const c = countdown(fixtureStart(fx), now);
   const allGroups: [number, string][] = [
     [c.days, t('homePage.days')],
@@ -243,7 +248,8 @@ function CountdownSlide({
   return (
     <>
       <SideGlow fx={fx} ids={[idA, idB]} />
-      <div className="relative flex flex-col gap-4 px-4 pt-4 pb-5">
+      {party && <PartyOverlay />}
+      <div className={`relative flex flex-col gap-4 px-4 pt-4 pb-5${party ? ' final-party' : ''}`}>
         <div className="flex items-center justify-between gap-2 text-xs text-night-muted">
           <span className="font-semibold text-white/90">
             {t(first ? 'homePage.nextMatch' : 'homePage.thenMatch')}
@@ -253,15 +259,27 @@ function CountdownSlide({
           </span>
         </div>
 
+        {party && (
+          <p className="final-party-pill mx-auto -mb-1 rounded-full px-5 py-1.5 text-center font-display text-lg font-extrabold tracking-[0.18em] text-white uppercase">
+            <span aria-hidden>🏆 </span>
+            {t('homePage.grandFinal')}
+            <span aria-hidden> 🏆</span>
+          </p>
+        )}
+
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center lg:gap-4">
-          <Side slot={fx.teamA} id={idA} fx={fx} ts={ts} />
-          <span className="font-display text-xl font-bold text-night-muted lg:hidden">
+          <Side slot={fx.teamA} id={idA} fx={fx} ts={ts} party={party} />
+          <span
+            className={`font-display text-xl font-bold lg:hidden ${
+              party ? 'final-party-vs' : 'text-night-muted'
+            }`}
+          >
             {t('common.vs')}
           </span>
           {/* Wide screens only: the clock between the two teams. Tablets keep it
               underneath, where it has the full width of the card. */}
           <div className="hidden lg:block">{board}</div>
-          <Side slot={fx.teamB} id={idB} fx={fx} ts={ts} />
+          <Side slot={fx.teamB} id={idB} fx={fx} ts={ts} party={party} />
         </div>
 
         <div className="lg:hidden">{board}</div>
@@ -317,11 +335,13 @@ function Side({
   id,
   fx,
   ts,
+  party,
 }: {
   slot: Fixture['teamA'];
   id: string | null;
   fx: Fixture;
   ts: TournamentState;
+  party?: boolean;
 }) {
   const { t } = useTranslation();
   const f = useFormat();
@@ -335,7 +355,7 @@ function Side({
   return (
     <div className="flex min-w-0 flex-col items-center gap-1.5">
       <span
-        className="rounded-full p-[3px]"
+        className={`rounded-full p-[3px]${party ? ' final-team-badge' : ''}`}
         style={{ backgroundColor: team?.color ?? 'transparent' }}
       >
         <TeamAvatar name={name} color={team?.color} logo={team?.logo} size="lg" />
@@ -371,5 +391,42 @@ function SideGlow({ fx, ids }: { fx: Fixture; ids: [string | null, string | null
         background: `radial-gradient(60% 55% at 12% 30%, ${a}, transparent 70%), radial-gradient(60% 55% at 88% 30%, ${b}, transparent 70%)`,
       }}
     />
+  );
+}
+/** Confetti colours for the final's party mode. */
+const CONFETTI = ['#f59e0b', '#ec4899', '#22d3ee', '#a3e635', '#a78bfa', '#f43f5e', '#fde047'];
+
+/**
+ * The last match of the tournament gets a party: falling confetti, fireworks
+ * in the corners and a slowly shifting rainbow wash behind the teams.
+ * Pure CSS animation (see .final-party-* in index.css); still under
+ * prefers-reduced-motion. Decorative only.
+ */
+function PartyOverlay() {
+  return (
+    <div aria-hidden className="final-party-overlay pointer-events-none absolute inset-0">
+      <span className="final-firework final-firework-a" />
+      <span className="final-firework final-firework-b" />
+      <span className="final-firework final-firework-c" />
+      {Array.from({ length: 42 }, (_, i) => (
+        <span
+          key={i}
+          className="final-confetti"
+          style={
+            {
+              left: `${(i * 37 + 11) % 100}%`,
+              backgroundColor: CONFETTI[i % CONFETTI.length],
+              animationDelay: `${-((i * 0.73) % 7).toFixed(2)}s`,
+              animationDuration: `${(4.6 + ((i * 29) % 30) / 10).toFixed(2)}s`,
+              '--drift': `${((i * 53) % 90) - 45}px`,
+              '--spin': `${360 + ((i * 97) % 540)}deg`,
+              width: i % 3 === 0 ? 5 : 8,
+              height: i % 4 === 0 ? 5 : 11,
+              borderRadius: i % 3 === 0 ? '50%' : 2,
+            } as React.CSSProperties
+          }
+        />
+      ))}
+    </div>
   );
 }

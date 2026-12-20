@@ -181,6 +181,248 @@ table,
   }
 }
 
+/* ---- The Grand Final: party mode on the next-match countdown card ---- */
+/* Only when the next match is the final (fx.stage === 'final'): a shifting
+   rainbow wash, falling confetti, corner fireworks and a glowing frame.
+   Rainbow Cutting vs MCD Super Stars deserve a jomkalo send-off. */
+.final-party-frame {
+  animation: final-frame-glow 3.2s ease-in-out infinite alternate;
+}
+@keyframes final-frame-glow {
+  from {
+    box-shadow:
+      0 0 0 2px rgb(245 158 11 / 0.85),
+      0 0 34px -4px rgb(236 72 153 / 0.75),
+      0 18px 44px -18px rgb(0 0 0 / 0.8);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgb(34 211 238 / 0.85),
+      0 0 40px -2px rgb(167 139 250 / 0.8),
+      0 18px 44px -18px rgb(0 0 0 / 0.8);
+  }
+  to {
+    box-shadow:
+      0 0 0 2px rgb(163 230 53 / 0.85),
+      0 0 34px -4px rgb(245 158 11 / 0.8),
+      0 18px 44px -18px rgb(0 0 0 / 0.8);
+  }
+}
+.final-party-overlay {
+  overflow: hidden;
+  background:
+    radial-gradient(55% 45% at 15% 0%, rgb(236 72 153 / 0.34), transparent 70%),
+    radial-gradient(55% 45% at 85% 0%, rgb(245 158 11 / 0.34), transparent 70%),
+    radial-gradient(70% 55% at 50% 115%, rgb(34 211 238 / 0.3), transparent 70%),
+    linear-gradient(120deg, rgb(124 58 237 / 0.22), rgb(225 29 72 / 0.16), rgb(16 185 129 / 0.18));
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    220% 220%;
+  animation: final-wash 7s ease-in-out infinite alternate;
+}
+@keyframes final-wash {
+  from {
+    background-position:
+      0 0,
+      0 0,
+      0 0,
+      0% 50%;
+    filter: hue-rotate(0deg);
+  }
+  to {
+    background-position:
+      0 0,
+      0 0,
+      0 0,
+      100% 50%;
+    filter: hue-rotate(28deg);
+  }
+}
+/* One piece of confetti; colour/size/drift/spin come from the component */
+.final-confetti {
+  position: absolute;
+  top: -16px;
+  opacity: 0;
+  animation-name: final-confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+@keyframes final-confetti-fall {
+  0% {
+    transform: translate3d(0, -4vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(var(--drift, 0px), 560px, 0) rotate(var(--spin, 540deg));
+    opacity: 0;
+  }
+}
+/* A firework burst: one dot, its sparks are box-shadows flying out via scale */
+.final-firework {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  opacity: 0;
+  animation: final-firework-burst 2.6s ease-out infinite;
+}
+.final-firework-a {
+  left: 9%;
+  top: 16%;
+  background: #fde047;
+  box-shadow:
+    0 -34px 0 -1px #f59e0b,
+    24px -24px 0 -1px #ec4899,
+    34px 0 0 -1px #22d3ee,
+    24px 24px 0 -1px #a3e635,
+    0 34px 0 -1px #f43f5e,
+    -24px 24px 0 -1px #a78bfa,
+    -34px 0 0 -1px #fde047,
+    -24px -24px 0 -1px #38bdf8;
+}
+.final-firework-b {
+  right: 9%;
+  top: 13%;
+  background: #f9a8d4;
+  animation-delay: 0.85s;
+  box-shadow:
+    0 -38px 0 -1px #ec4899,
+    27px -27px 0 -1px #fde047,
+    38px 0 0 -1px #a78bfa,
+    27px 27px 0 -1px #22d3ee,
+    0 38px 0 -1px #f59e0b,
+    -27px 27px 0 -1px #f43f5e,
+    -38px 0 0 -1px #a3e635,
+    -27px -27px 0 -1px #f9a8d4;
+}
+.final-firework-c {
+  left: 50%;
+  top: 7%;
+  background: #67e8f9;
+  animation-delay: 1.7s;
+  box-shadow:
+    0 -28px 0 -1px #22d3ee,
+    20px -20px 0 -1px #f59e0b,
+    28px 0 0 -1px #ec4899,
+    20px 20px 0 -1px #fde047,
+    0 28px 0 -1px #a78bfa,
+    -20px 20px 0 -1px #a3e635,
+    -28px 0 0 -1px #f43f5e,
+    -20px -20px 0 -1px #67e8f9;
+}
+@keyframes final-firework-burst {
+  0% {
+    transform: scale(0.15);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  55% {
+    transform: scale(1.25);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.7) translateY(10px);
+    opacity: 0;
+  }
+}
+/* "🏆 THE GRAND FINAL 🏆" pill: rainbow gradient sweeping across */
+.final-party-pill {
+  background: linear-gradient(90deg, #e11d48, #f59e0b, #a3e635, #06b6d4, #8b5cf6, #ec4899, #e11d48);
+  background-size: 220% 100%;
+  box-shadow:
+    0 0 22px -2px rgb(236 72 153 / 0.8),
+    inset 0 1px 0 rgb(255 255 255 / 0.45);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.55);
+  animation:
+    final-pill-sweep 3.4s linear infinite,
+    final-pill-bob 1.6s ease-in-out infinite alternate;
+}
+@keyframes final-pill-sweep {
+  to {
+    background-position: 220% 0;
+  }
+}
+@keyframes final-pill-bob {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(-2px) scale(1.035);
+  }
+}
+/* Team crests bounce gently inside a rainbow halo */
+.final-team-badge {
+  animation: final-badge-bob 1.8s ease-in-out infinite alternate;
+}
+@keyframes final-badge-bob {
+  from {
+    transform: translateY(0) rotate(-1.5deg);
+    box-shadow:
+      0 0 0 3px rgb(245 158 11 / 0.75),
+      0 0 26px 2px rgb(236 72 153 / 0.65);
+  }
+  to {
+    transform: translateY(-5px) rotate(1.5deg);
+    box-shadow:
+      0 0 0 3px rgb(34 211 238 / 0.8),
+      0 0 32px 5px rgb(167 139 250 / 0.7);
+  }
+}
+/* বনাম / VS in shifting party colours */
+.final-party-vs {
+  background: linear-gradient(90deg, #f43f5e, #f59e0b, #a3e635, #22d3ee, #a78bfa, #f43f5e);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: final-pill-sweep 2.8s linear infinite;
+  filter: drop-shadow(0 0 8px rgb(236 72 153 / 0.55));
+}
+/* Countdown digits get a party rim and a stronger glow */
+.final-party .digit-cell {
+  background: linear-gradient(180deg, #2a1454 0%, #160b38 50%, #0d0624 50%, #24104e 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(245 158 11 / 0.65),
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 0 18px -2px rgb(236 72 153 / 0.65),
+    0 6px 14px rgb(0 0 0 / 0.45);
+}
+.final-party .digit-in {
+  text-shadow:
+    0 0 12px rgb(253 224 71 / 0.85),
+    0 0 30px rgb(236 72 153 / 0.55);
+}
+.final-party .countdown-colon > span {
+  background: #fde047;
+  box-shadow: 0 0 10px rgb(253 224 71 / 0.95);
+}
+@media (prefers-reduced-motion: reduce) {
+  .final-party-frame,
+  .final-party-overlay,
+  .final-confetti,
+  .final-firework,
+  .final-party-pill,
+  .final-team-badge,
+  .final-party-vs {
+    animation: none;
+  }
+  .final-confetti,
+  .final-firework {
+    display: none;
+  }
+}
+
 /* ---- Match Center: four / six / wicket burst ---- */
 .moment-four {
   --moment: #00914a;
