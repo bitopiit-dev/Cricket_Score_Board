@@ -536,7 +536,8 @@
     "grandFinal": "The Grand Final",
     "congratulations": "Congratulations!",
     "champion": "Champions",
-    "runnerUp": "Runner-up: {{team}}"
+    "runnerUp": "Runner-up: {{team}}",
+    "wellPlayed": "Well Played, {{team}}!"
   },
   "install": {
     "title": "Put BPL-2027 on your home screen",

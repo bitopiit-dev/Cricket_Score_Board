@@ -528,7 +528,8 @@
     "grandFinal": "মহা ফাইনাল",
     "congratulations": "অভিনন্দন!",
     "champion": "চ্যাম্পিয়ন",
-    "runnerUp": "রানার-আপ: {{team}}"
+    "runnerUp": "রানার-আপ: {{team}}",
+    "wellPlayed": "Well Played, {{team}}!"
   },
   "install": {
     "title": "BPL-2027 ফোনের হোম স্ক্রিনে রাখুন",

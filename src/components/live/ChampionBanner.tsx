@@ -83,6 +83,9 @@ export function ChampionBanner({ match, state }: { match: Match; state: MatchSta
             </span>
           )}
         </div>
+        <p className="rounded-full bg-white/10 px-4 py-1.5 font-display text-base font-bold text-white ring-1 ring-white/25">
+          👏 {t('homePage.wellPlayed', { team: runnerName })}
+        </p>
       </div>
     </Link>
   );
