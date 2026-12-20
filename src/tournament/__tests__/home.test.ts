@@ -134,6 +134,26 @@ describe('hero', () => {
     expect(upcomingFixtures(ts, now, 2, ['f1', 'f2']).map((f) => f.id)).toEqual(['f3', 'f4']);
   });
 
+  it('the moment the final ends: the champion banner, and it stays', () => {
+    const finalStart = at('2026-12-22T12:00:00+06:00');
+    const done = fixtureMatch(true, finalStart + 3_600_000, 'f48');
+    const hero = pickHero([done], tournamentState([done]), finalStart + 4_000_000);
+    expect(hero.kind).toBe('champion');
+    if (hero.kind === 'champion') {
+      expect(hero.fixture.id).toBe('f48');
+      expect(hero.state.result).toMatchObject({ kind: 'won', winner: 0 });
+    }
+    // No 12-hour hold like a normal result: still champion days later
+    const later = finalStart + 3 * 24 * 3_600_000;
+    expect(pickHero([done], tournamentState([done]), later).kind).toBe('champion');
+  });
+
+  it('a semi-final result is not the champion banner', () => {
+    const semiStart = at('2026-12-20T12:00:00+06:00');
+    const done = fixtureMatch(true, semiStart + 3_600_000, 'f47');
+    expect(pickHero([done], tournamentState([done]), semiStart + 4_000_000).kind).toBe('result');
+  });
+
   it('after the final: nothing left', () => {
     expect(pickHero([], tournamentState([]), at('2027-01-01T00:00:00+06:00'))).toEqual({
       kind: 'over',

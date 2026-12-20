@@ -14,6 +14,7 @@ import { useShareMatch } from '../hooks/useShareMatch';
 import { InstallHint } from '../components/layout/InstallHint';
 import { NoticeBanner } from '../components/layout/NoticeBanner';
 import { NextMatchCountdown } from '../components/live/NextMatchCountdown';
+import { ChampionBanner } from '../components/live/ChampionBanner';
 import { useFormat } from '../hooks/useFormat';
 import { useNow, useTournament } from '../hooks/useTournament';
 import { usePrefs } from '../store/prefsStore';
@@ -272,6 +273,9 @@ export function Hero({ hero, now }: { hero: HomeHero; now: number }) {
     case 'upcoming':
       // Same scoreboard clock as the Live tab, with both team logos
       return <NextMatchCountdown />;
+    case 'champion':
+      // The final is decided: congratulations banner with the champion's logo
+      return <ChampionBanner match={hero.match} state={hero.state} />;
     case 'live':
       return (
         <StickyWhenGone ticker={<LiveTicker match={hero.match} state={hero.state} />}>

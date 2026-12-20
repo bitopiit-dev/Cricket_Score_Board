@@ -533,7 +533,10 @@
     "pauseSlides": "Pause slides",
     "playSlides": "Play slides",
     "slidesKeys": "The day's matches; use the left and right arrows to switch",
-    "grandFinal": "The Grand Final"
+    "grandFinal": "The Grand Final",
+    "congratulations": "Congratulations!",
+    "champion": "Champions",
+    "runnerUp": "Runner-up: {{team}}"
   },
   "install": {
     "title": "Put BPL-2027 on your home screen",

@@ -21,6 +21,7 @@ export function fixtureStart(f: Pick<Fixture, 'date' | 'time'>): number {
 
 export type HomeHero =
   | { kind: 'live'; match: Match; state: MatchState; fixture?: Fixture }
+  | { kind: 'champion'; match: Match; state: MatchState; fixture: Fixture }
   | { kind: 'result'; match: Match; state: MatchState; fixture?: Fixture; next?: Fixture }
   | { kind: 'upcoming'; fixture: Fixture }
   | { kind: 'over' };
@@ -83,6 +84,18 @@ export function pickHero(
       (a, b) => Number(!!b.m.fixtureId) - Number(!!a.m.fixtureId) || b.m.updatedAt - a.m.updatedAt,
     )[0];
   if (live) return { kind: 'live', match: live.m, state: live.s, fixture: byId(live.m.fixtureId) };
+
+  // 1b. The final is decided: the champions own the hero from the last ball
+  // on, with no time limit (unlike a normal result). A tied final with no
+  // winner yet falls through to the result card.
+  const final = withState
+    .filter(
+      ({ m, s }) =>
+        byId(m.fixtureId)?.stage === 'final' && s.phase === 'completed' && s.result?.kind === 'won',
+    )
+    .sort((a, b) => b.m.updatedAt - a.m.updatedAt)[0];
+  if (final)
+    return { kind: 'champion', match: final.m, state: final.s, fixture: byId(final.m.fixtureId)! };
 
   const next = nextFixture(ts, now, fixtures);
 

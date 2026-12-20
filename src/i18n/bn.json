@@ -525,7 +525,10 @@
     "pauseSlides": "স্লাইড থামান",
     "playSlides": "স্লাইড আবার চালু করুন",
     "slidesKeys": "দিনের ম্যাচগুলো, বাম-ডান তীর দিয়ে বদলান",
-    "grandFinal": "মহা ফাইনাল"
+    "grandFinal": "মহা ফাইনাল",
+    "congratulations": "অভিনন্দন!",
+    "champion": "চ্যাম্পিয়ন",
+    "runnerUp": "রানার-আপ: {{team}}"
   },
   "install": {
     "title": "BPL-2027 ফোনের হোম স্ক্রিনে রাখুন",

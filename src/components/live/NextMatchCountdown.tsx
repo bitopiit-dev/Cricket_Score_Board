@@ -402,7 +402,7 @@ const CONFETTI = ['#f59e0b', '#ec4899', '#22d3ee', '#a3e635', '#a78bfa', '#f43f5
  * Pure CSS animation (see .final-party-* in index.css); still under
  * prefers-reduced-motion. Decorative only.
  */
-function PartyOverlay() {
+export function PartyOverlay() {
   return (
     <div aria-hidden className="final-party-overlay pointer-events-none absolute inset-0">
       <span className="final-firework final-firework-a" />
