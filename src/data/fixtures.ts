@@ -517,7 +517,7 @@ export const FIXTURES: readonly Fixture[] = [
   {
     id: 'f48',
     no: 48,
-    date: '2026-12-22',
+    date: '2026-12-23',
     time: '12:00',
     stage: 'final',
     teamA: winnerOf('semi1'),

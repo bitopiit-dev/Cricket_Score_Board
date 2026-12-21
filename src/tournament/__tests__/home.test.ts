@@ -135,7 +135,7 @@ describe('hero', () => {
   });
 
   it('the moment the final ends: the champion banner, and it stays', () => {
-    const finalStart = at('2026-12-22T12:00:00+06:00');
+    const finalStart = at('2026-12-23T12:00:00+06:00');
     const done = fixtureMatch(true, finalStart + 3_600_000, 'f48');
     const hero = pickHero([done], tournamentState([done]), finalStart + 4_000_000);
     expect(hero.kind).toBe('champion');
