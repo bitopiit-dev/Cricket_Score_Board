@@ -69,9 +69,30 @@ export function isValidDoc(key: DocKey, value: unknown): boolean {
   );
 }
 
+/**
+ * The final moved from 22 to 23 December 2026 (decided 21 December). The
+ * fixture list the admin published to Supabase — and the copy cached on each
+ * phone — still carries the old date, and it replaces the built-in list, so
+ * changing the date in the code alone left the site showing 22 December.
+ * A published final still on the old date is therefore read as the built-in
+ * final's date. Any other date the admin sets is left exactly as published.
+ */
+export function withMovedFinal(fixtures: readonly Fixture[]): Fixture[] {
+  const builtInFinal = BUILT_IN.fixtures.find((f) => f.stage === 'final');
+  if (!builtInFinal) return [...fixtures];
+  return fixtures.map((f) => {
+    if (f.stage !== 'final' || f.date !== '2026-12-22') return f;
+    const moved: Fixture = { ...f, date: builtInFinal.date };
+    // A new date is the announcement a postponed match was waiting for
+    delete moved.postponed;
+    return moved;
+  });
+}
+
 function apply(key: DocKey, doc: Doc<unknown>) {
   if (!isValidDoc(key, doc.value)) return false;
-  replaceAll(TARGET[key], doc.value as unknown[]);
+  const value = key === 'fixtures' ? withMovedFinal(doc.value as Fixture[]) : doc.value;
+  replaceAll(TARGET[key], value as unknown[]);
   applied[key] = doc.updatedAt;
   return true;
 }
