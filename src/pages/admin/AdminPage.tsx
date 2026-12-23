@@ -4,6 +4,7 @@ import { btn, Card, inputClass } from '../../components/common/controls';
 import { PageTitle } from '../../components/layout/AppShell';
 import { signIn, signOut, useAuth } from '../../sync/auth';
 import { supabase } from '../../sync/supabase';
+import { BackupAdmin } from './BackupAdmin';
 import { CommitteeAdmin } from './CommitteeAdmin';
 import { FixturesAdmin } from './FixturesAdmin';
 import { GalleryAdmin } from './GalleryAdmin';
@@ -12,7 +13,7 @@ import { MatchesAdmin } from './MatchesAdmin';
 import { TeamsAdmin } from './TeamsAdmin';
 import { UsersAdmin } from './UsersAdmin';
 
-type Tab = 'fixtures' | 'teams' | 'matches' | 'gallery' | 'committee' | 'users' | 'json';
+type Tab = 'fixtures' | 'teams' | 'matches' | 'gallery' | 'committee' | 'users' | 'backup' | 'json';
 const TABS: [Tab, string][] = [
   ['fixtures', 'ফিক্সচার'],
   ['teams', 'দল ও খেলোয়াড়'],
@@ -20,6 +21,7 @@ const TABS: [Tab, string][] = [
   ['gallery', 'গ্যালারি'],
   ['committee', 'কমিটি'],
   ['users', 'অ্যাডমিন ও স্কোরার'],
+  ['backup', 'ব্যাকআপ'],
   ['json', 'অ্যাডভান্সড'],
 ];
 
@@ -100,6 +102,7 @@ export default function AdminPage() {
           {tab === 'gallery' && <GalleryAdmin />}
           {tab === 'committee' && <CommitteeAdmin email={auth.email} />}
           {tab === 'users' && <UsersAdmin />}
+          {tab === 'backup' && <BackupAdmin email={auth.email} />}
           {tab === 'json' && <JsonAdmin email={auth.email} />}
         </>
       )}
